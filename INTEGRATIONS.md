@@ -9,7 +9,7 @@
 | VisiScan | 3 | API key with `scans:read` and `scans:write` | Built, simulated |
 | DataForSEO business listings | 3 | API login and password, paid per search | Built, simulated |
 | Anthropic API (Claude) | 3 and 5 | API key | Drafting built, simulated; assistant not built |
-| Stripe | 4 | Test-mode keys, webhook secret | Not built |
+| Stripe | 4 | Restricted key and webhook secret per business | Built; tested with signed simulated events only |
 | n8n | 5 | Instance URL, signing secret | Not built |
 | WordPress | 6 | Application password or plugin token | Not built |
 
@@ -42,6 +42,18 @@ Google Places, Apollo and Apify are not built. Export their results to CSV, or p
 Save an API key, then turn AI on and set a monthly limit. The default model is Claude Opus 5.6, which needs 30-day data retention on the Anthropic account. Requests use Anthropic's server-side fallback: if a safety check declines a request, another Claude model may answer it. Usage and estimated cost are recorded for each request. The limit is checked before a request, so simultaneous requests can pass it slightly.
 
 Claude receives only the records needed for the task: names, job title, company, website findings, deal notes, and the last five emails when drafting an email. It has no tools and no database access. Ollama is not built.
+
+## Stripe
+
+Each business connects its own Stripe account on the Integrations page.
+
+1. In Stripe test mode, create a restricted key that can write Checkout Sessions and Refunds and read Invoices. Paste it under **Connect**.
+2. Open **Webhook**, add the address shown there to Stripe with the listed events, and paste the signing secret back.
+3. The status reads "Receiving events" only after a signed event has arrived.
+
+Live keys are refused unless `APP_ENV=production`, and demonstration workspaces cannot connect. Customers pay on Stripe's page. Money is recorded only from signed webhooks, never from the return page. Event ids and payment ids are both unique, so repeats are ignored. Stripe subscriptions must bill monthly, quarterly or yearly; others are ignored.
+
+Tax is a percentage you enter on each line. Stripe Tax is not used.
 
 ## Local test mailbox
 

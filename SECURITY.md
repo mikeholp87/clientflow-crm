@@ -13,6 +13,13 @@
 - **Headers:** frame blocking, nosniff, HSTS, and a CSP limited to framing, base, form and object rules. **There is no script-src policy yet.**
 - **Secrets:** only `NEXT_PUBLIC_*` values reach the browser. In production give `DATABASE_ADMIN_URL` to the worker and migrations, never to the web app.
 
+## Customer links and payments
+
+- Quote, contract and invoice links carry a long random token. Anyone with the link can open the page, so revise a document or void an invoice to withdraw it. Tokens stay out of the audit log, and the pages send no referrer.
+- Acceptance records the typed name, email address, time and version. It does not verify identity.
+- Sent documents and issued invoices are locked by database triggers. Payments cannot be edited or deleted; corrections are refunds.
+- Stripe keys are encrypted and cannot be read by any signed-in role. Card details never reach the CRM.
+
 ## Known gaps
 
 - No external security review.

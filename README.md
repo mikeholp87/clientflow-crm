@@ -14,6 +14,9 @@ A multi-tenant CRM for running several businesses from one workspace. Next.js, T
 - Lead research from a pasted list, existing companies or DataForSEO, with website checks, evidence and a reviewed step into the pipeline
 - Website audits with history, repeat schedules and branded PDF reports; optional VisiScan scans
 - Explainable lead scores with editable weights and recorded overrides; recommendations that become tasks
+- Products, quotes, proposals and contracts with versions, customer links and online acceptance
+- Invoices, payment schedules, refunds and subscriptions; customers can pay through Stripe (tested with simulated events only)
+- Sponsorships with deliverables, contract, invoice and reports
 - Proposal drafts with PDF export; optional Claude drafting for emails, recommendations and proposals (off by default)
 - CSV import with column matching, preview, duplicate handling, error download and rollback; CSV export
 - Duplicate suggestions and reviewed merging

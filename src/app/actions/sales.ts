@@ -75,9 +75,15 @@ export const saveDocument = action(one.extend({ title: text(200).min(1, "Enter a
   if (!(await tx`update proposals set ${tx(row as never)} where id = ${d} and org_id = ${ctx.orgId} and status = 'draft' returning 1`).length) throw new UserError("Only drafts can be edited. Revise it first.");
 });
 export const sendDocument = action(one, "proposals.write", async (tx, i, ctx) => {
-  const [p] = await tx`select sections from proposals where id = ${i.id} and org_id = ${ctx.orgId}`, gap = (p?.sections as { body: string }[] | undefined)?.map((s) => s.body.match(/\[[^\]\n]{2,120}\]/)?.[0]).find(Boolean);
+  const [p] = await tx`select sections, company_id, contact_id from proposals where id = ${i.id} and org_id = ${ctx.orgId}`, gap = (p?.sections as { body: string }[] | undefined)?.map((s) => s.body.match(/\[[^\]\n]{2,120}\]/)?.[0]).find(Boolean);
+  if (p && !p.company_id && !p.contact_id) throw new UserError("Choose the client first.");
   if (gap) throw new UserError(`Fill in ${gap} before sending.`);
   await tx`select app.send_document(${i.id})`;
+});
+export const setClient = action(one.extend({ kind: z.enum(["document", "invoice"]), company_id: optId, contact_id: optId }), "contacts.read", async (tx, i, ctx) => {
+  if (!i.company_id && !i.contact_id) throw new UserError("Choose a company or a contact.");
+  const row = { company_id: i.company_id, contact_id: i.contact_id }; // row-level security checks write access to the document or invoice
+  if (!(await tx`update ${tx(i.kind === "invoice" ? "invoices" : "proposals")} set ${tx(row)} where id = ${i.id} and org_id = ${ctx.orgId} and status = 'draft' returning 1`).length) throw new UserError("The client can only be changed on a draft you can edit.");
 });
 /** A draft with the customer link. It is sent only after someone approves it in the inbox. */
 export const emailLink = action(one.extend({ kind: z.enum(["document", "invoice"]) }), "email.write", async (tx, i, ctx) => {

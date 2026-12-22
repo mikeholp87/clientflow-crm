@@ -11,6 +11,10 @@ Migrations are in `supabase/migrations`, applied in order by `pnpm db:migrate`, 
 - **Revenue generation:** `integrations`, `integration_secrets`, `ai_settings`, `ai_usage`, `scoring_models`, `lead_scores`, `research_campaigns`, `prospects`, `assessments`, `assessment_schedules`, `recommendations`, `proposals`
 - **Operations:** `imports`, `import_rows`, `background_jobs`, `notifications`, `audit_logs`, `rate_limits`
 
+- **Sales and payments:** `products`, `proposals` (also quotes and contracts), `document_versions`, `document_templates`, `billing_profiles`, `invoices`, `invoice_items`, `payments`, `subscriptions`, `stripe_accounts`, `stripe_secrets`, `stripe_events`, `sponsorships`, `sponsorship_deliverables`
+
+Money figures: *collected* is payments less refunds in the period; *outstanding* is the unpaid part of issued invoices; *recurring* is active subscriptions as a monthly amount before tax; *churn* is subscriptions canceled in the period out of those running when it began. "Paid", "partly paid" and "overdue" are worked out from amounts and dates, not stored.
+
 ## Conventions
 
 - Composite foreign keys `(org_id, id)` make cross-organization links impossible, even for an administrator connection.

@@ -34,7 +34,18 @@
 - [ ] Google Places, Apollo, Apify and Treg sources; Ollama
 - [ ] PDF font for names outside Western European characters
 
-## Phase 4: next
-- [ ] Catalog, proposal sending and acceptance, contracts, invoices, Stripe, subscriptions, sponsorships (scenarios 4 and 5)
+## Phase 4: done
 
-Phases 4 to 7: see ROADMAP.md. Scenario 3 (simulated inquiry) needs the public forms of phase 6.
+- [x] Catalog, document sending and acceptance, versions, templates, contracts
+- [x] Invoices, payment schedules, payments, refunds, subscriptions, Stripe Checkout and signed webhooks
+- [x] Sponsorships with deliverables and reports (scenarios 4 and 5)
+
+## Phase 4: open
+
+- [ ] Try Stripe with a real test-mode account
+- [ ] Media kits (need TubeAnalytics)
+- [ ] Automatic overdue reminders (Phase 5 workflows)
+
+## Phase 5: next
+
+Phases 5 to 7: see ROADMAP.md. Scenario 3 (simulated inquiry) needs the public forms of phase 6.
