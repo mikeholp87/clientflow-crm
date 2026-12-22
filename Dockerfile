@@ -8,7 +8,8 @@ COPY . .
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ENV BUILD_STANDALONE=1
-RUN pnpm build
+# Next.js loads every route while building, and the database module needs an address to load. Nothing connects to it.
+RUN DATABASE_URL=postgres://build@127.0.0.1/build pnpm build
 
 FROM node:24-slim
 WORKDIR /app
