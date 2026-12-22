@@ -9,6 +9,8 @@ import { services } from "@/server/revenue/state";
 import { date, money, today } from "@/lib/format";
 import { INVOICE_STATE, invoiceState } from "@/lib/billing";
 import { listInvoices } from "@/server/sales/billing";
+import { StartButton } from "@/components/crm/automation";
+import { startable } from "@/server/automation/state";
 import { requireContext } from "@/server/context";
 import { withUser } from "@/server/db";
 import { listTasks, timeline, type DealRow } from "@/server/crm/records";
@@ -27,7 +29,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       c, contacts: await tx`select id, coalesce(nullif(full_name,''), primary_email::text) as name, job_title from contacts where company_id = ${id} and archived_at is null order by lower(last_name) limit 50`,
       children: await tx`select id, name from companies where parent_id = ${id} and archived_at is null order by name`,
       deals: [...(await tx<DealRow[]>`select d.*, s.name as stage_name, s.color as stage_color from deals d join pipeline_stages s on s.id = d.stage_id where d.company_id = ${id} and d.archived_at is null order by d.created_at desc limit 50`)],
-      tasks: (await listTasks(tx, all, { size: "50" }, { company_id: id })).rows, items: await timeline(tx, all, { company_id: id }), tags: await recordTags(tx, "company_id", id),
+      tasks: (await listTasks(tx, all, { size: "50" }, { company_id: id })).rows, items: await timeline(tx, all, { company_id: id }), start: ctx.permissions.includes("workflows.write") ? await startable(tx, ctx, ["workflow"]) : [], tags: await recordTags(tx, "company_id", id),
       invoices: ctx.permissions.includes("invoices.read") ? await listInvoices(tx, all, { company: id }) : [],
       audits: ctx.permissions.includes("research.read") ? { items: [...(await listAssessments(tx, ctx, { company: id }))], schedules: [...(await tx<{ kind: string; business_id: string; every_days: number }[]>`select kind, business_id, every_days from assessment_schedules where company_id = ${id}`)], visi: (await services(tx, ctx)).visi } : null,
     };
@@ -35,7 +37,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
   if (!d) notFound();
   const { c } = d;
   return (
-    <Page title={c.name} actions={<RecordActions entity="company" record={c as never} labels={{ parent_id: c.parent_name }} archived={!!c.archived_at} />}>
+    <Page title={c.name} actions={<>{d.start.length > 0 && <StartButton record={{ company_id: id }} items={d.start} />}<RecordActions entity="company" record={c as never} labels={{ parent_id: c.parent_name }} archived={!!c.archived_at} /></>}>
       {c.archived_at && <p className="rounded-lg border bg-muted px-4 py-2 text-sm">This company is archived and hidden from lists.</p>}
       <TagEditor entity="company" id={id} tags={d.tags} />
       <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)_20rem]">

@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import * as A from "@/app/actions/comms";
+import { setMailboxLimit } from "@/app/actions/automation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Mailbox, Message, Template, ThreadRow } from "@/server/comms/email";
 import type { Meeting } from "@/server/comms/meetings";
+import { TEMPLATE_CATEGORIES } from "@/lib/constants";
 import { ago, date, toLocal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useApp, useCan } from "./app-context";
@@ -18,7 +20,7 @@ import { Empty, linkClass, Page, Panel, Pill, Tabs } from "./ui";
 
 type Box = Pick<Mailbox, "id" | "address" | "business_id">;
 const STATUS: Record<string, string> = { draft: "Draft", queued: "Approved, waiting to send", sending: "Sending", sent: "Sent", failed: "Not sent", canceled: "Canceled", received: "Received" };
-const PLACEHOLDERS = "{{first_name}}, {{last_name}}, {{company}}, {{business}}, {{signature}}, {{booking_link}}";
+const PLACEHOLDERS = "{{first_name}}, {{last_name}}, {{company}}, {{website}}, {{industry}}, {{service}}, {{deal_value}}, {{audit_summary}}, {{sender_name}}, {{business}}, {{signature}}, {{booking_link}}. Anything unknown stays visible and blocks approval.";
 
 /** Saves a draft. Sending always takes a separate approval. */
 export function Composer({ contact, thread, mailboxes, templates, message, onDone }: { contact: string; thread?: string; mailboxes: Box[]; templates: Template[]; message?: Message; onDone: (threadId?: string) => void }) {
@@ -75,14 +77,18 @@ export function Inbox({ threads, view, thread, messages, mailboxes, templates }:
   );
 }
 
+function DailyLimit({ id, value }: { id: string; value: number }) {
+  const [v, setV] = useState(String(value));
+  return <label className="flex items-center gap-1.5 text-muted-foreground">Sends per day<Input type="number" min={1} max={2000} className="w-20" value={v} onChange={(e) => setV(e.target.value)} onBlur={async () => { if (v === String(value)) return; const r = await setMailboxLimit({ id, daily_limit: v }); if (r.ok) toast.success("Limit saved"); else { setV(String(value)); toast.error(r.error); } }} /></label>;
+}
 export function Templates({ items }: { items: Template[] }) {
   const { ctx } = useApp(), can = useCan("email.write");
   const [edit, setEdit] = useState<Template | "new" | null>(null), t = edit && edit !== "new" ? edit : null;
   return (
     <Page title="Email templates" count={items.length} actions={can && <Button size="sm" onClick={() => setEdit("new")}>New template</Button>}>
-      <Panel>{items.length === 0 ? <Empty title="No templates yet" /> : <ul className="divide-y text-sm">{items.map((x) => <li key={x.id} className="flex items-center gap-3 py-2.5"><div className="min-w-0 flex-1"><p className="font-medium">{x.name}</p><p className="truncate text-muted-foreground">{x.subject}</p></div><span className="text-muted-foreground">{ctx.businesses.find((b) => b.id === x.business_id)?.name ?? "All businesses"}</span>{can && <><Button size="sm" variant="outline" onClick={() => setEdit(x)}>Edit</Button><ActionButton size="sm" variant="ghost" confirm="Archive this template?" run={() => A.archiveTemplate({ id: x.id })}>Archive</ActionButton></>}</li>)}</ul>}</Panel>
-      <FormDialog title={t ? "Edit template" : "New template"} open={!!edit} onOpenChange={() => setEdit(null)}><RecordForm success="Template saved" onDone={() => setEdit(null)} submit={(v: never) => A.saveTemplate({ id: t?.id, ...(v as object) } as never)} defaults={{ name: t?.name ?? "", business_id: t?.business_id ?? ctx.businessId ?? "", subject: t?.subject ?? "", body: t?.body ?? "" }}
-        fields={[{ name: "name", label: "Name", required: true }, { name: "business_id", label: "Business", type: "select", options: named(ctx.businesses, ctx.orgWide ? "All businesses" : undefined) }, { name: "subject", label: "Subject", wide: true }, { name: "body", label: "Message", type: "textarea", hint: PLACEHOLDERS }]} /></FormDialog>
+      <Panel>{items.length === 0 ? <Empty title="No templates yet" /> : <ul className="divide-y text-sm">{items.map((x) => <li key={x.id} className="flex items-center gap-3 py-2.5"><div className="min-w-0 flex-1"><p className="font-medium">{x.name}</p><p className="truncate text-muted-foreground">{x.subject}</p></div>{x.category && <Pill>{x.category}</Pill>}<span className="text-muted-foreground">{ctx.businesses.find((b) => b.id === x.business_id)?.name ?? "All businesses"}</span>{can && <><Button size="sm" variant="outline" onClick={() => setEdit(x)}>Edit</Button><ActionButton size="sm" variant="ghost" confirm="Archive this template?" run={() => A.archiveTemplate({ id: x.id })}>Archive</ActionButton></>}</li>)}</ul>}</Panel>
+      <FormDialog title={t ? "Edit template" : "New template"} open={!!edit} onOpenChange={() => setEdit(null)}><RecordForm success="Template saved" onDone={() => setEdit(null)} submit={(v: never) => A.saveTemplate({ id: t?.id, ...(v as object) } as never)} defaults={{ name: t?.name ?? "", category: t?.category ?? "", business_id: t?.business_id ?? ctx.businessId ?? "", subject: t?.subject ?? "", body: t?.body ?? "" }}
+        fields={[{ name: "name", label: "Name", required: true }, { name: "business_id", label: "Business", type: "select", options: named(ctx.businesses, ctx.orgWide ? "All businesses" : undefined) }, { name: "category", label: "Category", wide: true, list: TEMPLATE_CATEGORIES }, { name: "subject", label: "Subject", wide: true }, { name: "body", label: "Message", type: "textarea", hint: PLACEHOLDERS }]} /></FormDialog>
     </Page>
   );
 }
@@ -113,7 +119,7 @@ export function Integrations({ mailboxes, endpoints, google, dev, notice, childr
       {notice && <p role="status" className="rounded-lg border bg-card px-4 py-2 text-sm">{notice}</p>}
       <label className="flex items-center gap-2 text-sm">Connect for<Select className="w-60" value={business} onChange={(e) => setBusiness(e.target.value)} options={named(ctx.businesses)} /></label>
       <Panel title="Mailboxes"><div className="grid gap-4 text-sm">
-        {mailboxes.length > 0 && <ul className="divide-y">{mailboxes.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 py-2"><div className="min-w-0 flex-1"><p className="font-medium">{m.address}</p><p className="text-muted-foreground">{name(m.business_id)}, {m.provider === "gmail" ? "Gmail" : "local test mailbox"}{m.last_error && <span className="text-destructive">. {m.last_error}</span>}</p></div><Pill color={m.status === "connected" ? "#16A34A" : "#D97706"}>{{ connected: "Connected", needs_reconnect: "Reconnect needed", disconnected: "Disconnected" }[m.status]}</Pill>{mail && m.status !== "disconnected" && <ActionButton size="sm" variant="ghost" confirm="Disconnect this mailbox? Saved access is deleted and waiting emails are canceled. Conversations stay." run={() => A.disconnectMailbox({ id: m.id })}>Disconnect</ActionButton>}</li>)}</ul>}
+        {mailboxes.length > 0 && <ul className="divide-y">{mailboxes.map((m) => <li key={m.id} className="flex flex-wrap items-center gap-3 py-2"><div className="min-w-0 flex-1"><p className="font-medium">{m.address}</p><p className="text-muted-foreground">{name(m.business_id)}, {m.provider === "gmail" ? "Gmail" : "local test mailbox"}{m.last_error && <span className="text-destructive">. {m.last_error}</span>}</p></div><Pill color={m.status === "connected" ? "#16A34A" : "#D97706"}>{{ connected: "Connected", needs_reconnect: "Reconnect needed", disconnected: "Disconnected" }[m.status]}</Pill>{mail && m.status !== "disconnected" && <DailyLimit id={m.id} value={m.daily_limit} />}{mail && m.status !== "disconnected" && <ActionButton size="sm" variant="ghost" confirm="Disconnect this mailbox? Saved access is deleted and waiting emails are canceled. Conversations stay." run={() => A.disconnectMailbox({ id: m.id })}>Disconnect</ActionButton>}</li>)}</ul>}
         {mail && <div className="grid gap-1.5"><div><Button size="sm" disabled={!google || !business} nativeButton={!google || !business} render={google && business ? <a href={`/api/google/start?business=${business}`} /> : undefined}>Connect Gmail and Google Calendar</Button></div><p className="text-muted-foreground">{google ? "Stores mail only from people in your contacts. Calendar access is read-only." : "Unavailable: this server has no GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET."}</p></div>}
         {mail && dev && <form className="flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const r = await A.connectLocal({ business_id: business, address }); if (r.ok) setAddress(""); else toast.error(r.error); }}><Input type="email" required aria-label="Test mailbox address" placeholder="me@business.example" className="w-64" value={address} onChange={(e) => setAddress(e.target.value)} /><Button size="sm" variant="outline" type="submit">Add test mailbox</Button><span className="text-muted-foreground">Development only. Delivers to the local mail catcher.</span></form>}</div></Panel>
       <Panel title="Cal.com bookings"><div className="grid gap-3 text-sm">
@@ -121,7 +127,7 @@ export function Integrations({ mailboxes, endpoints, google, dev, notice, childr
         {secret ? <div className="grid gap-2"><p>In Cal.com, add a webhook with this address and secret for booking created, rescheduled and canceled. The secret is not shown again.</p>{copy("Webhook address", secret.url)}{copy("Webhook secret", secret.secret)}</div>
           : admin && !endpoints.some((w) => w.business_id === business) && <div><Button size="sm" variant="outline" disabled={!business} onClick={async () => { const r = await A.createCalWebhook({ business_id: business }); if (r.ok) setSecret(r.data); else toast.error(r.error); }}>Create webhook</Button></div>}</div></Panel>
       {children}
-      <Panel title="Not built yet"><p className="text-sm text-muted-foreground">n8n and WordPress.</p></Panel>
+      <Panel title="Not built yet"><p className="text-sm text-muted-foreground">WordPress.</p></Panel>
     </div></Page>
   );
 }

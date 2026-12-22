@@ -9,6 +9,8 @@ import { DEFAULT_PIPELINES, DEFAULT_SOURCES, INITIAL_BUSINESSES } from "@/lib/co
 import type { Line } from "@/lib/billing";
 import { createInvoice } from "@/server/sales/billing";
 import { slugify, toLocal } from "@/lib/format";
+import { FLOW_TEMPLATES } from "@/lib/flow";
+import { testWorkflow } from "@/server/automation/run";
 
 const EMAIL = "demo@automojic.example", PASSWORD = process.env.DEMO_PASSWORD ?? "demo-password-local";
 let seed = 7;
@@ -83,6 +85,13 @@ async function main() {
       if (agreed) await tx`insert into sponsorship_deliverables ${tx([{ org_id: org, sponsorship_id: id, label: "Script for approval", due_on: day(i), done_at: i > 5 ? new Date() : null }, { org_id: org, sponsorship_id: id, label: "Published video", due_on: day(i + 7), done_at: i > 5 ? new Date() : null }])}`;
     }
     await tx`insert into email_templates ${tx([{ org_id: org, name: "First reply", subject: "Your inquiry to {{business}}", body: "Hi {{first_name}},\n\nThanks for getting in touch. You can pick a time here: {{booking_link}}\n\n{{signature}}" }, { org_id: org, name: "Follow-up", subject: "Following up", body: "Hi {{first_name}},\n\nDid you have a chance to look at this?\n\n{{signature}}" }])}`;
+    // Added last, so creating the records above starts nothing. Two stay drafts. A demonstration workspace never sends email or calls other systems.
+    for (const [i, key] of (["onboarding", "overdue_invoice", "stalled_deal", "consulting_lead", "sponsorship_inquiry", "outreach"] as const).entries()) {
+      const t = FLOW_TEMPLATES[key], [{ id }] = await tx`insert into workflows (org_id, kind, name, description, template, draft) values (${org}, ${t.kind}, ${t.name}, ${t.description}, ${key}, ${tx.json(t.graph as never)}) returning id`;
+      if (i === 0) await testWorkflow(tx, ctx, { workflow_id: id, contact_id: contacts[0].id, company_id: contacts[0].company, deal_id: null, payload: null });
+      if (i < 3 || i === 5) await tx`select app.publish_workflow(${id})`;
+      if (i === 1 || i === 2) await tx`select app.set_workflow_status(${id}, false)`; // Both write email, and a demonstration has no mailbox.
+    }
   });
   console.log(`Demonstration workspace created. Sign in with ${EMAIL} / ${PASSWORD}`);
 }

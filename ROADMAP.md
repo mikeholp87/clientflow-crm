@@ -4,6 +4,6 @@
 2. **Communications**: Gmail, unified inbox, templates, drafts, Google Calendar, Cal.com, notifications: built; external services simulated only
 3. **Revenue generation**: lead research, discovery adapters, VisiScan, assessments, scoring, outreach drafts, proposal generator: built; external services simulated only
 4. **Sales and payments**: catalog, proposals, quotes, contracts, invoices, Stripe, subscriptions, sponsorships: built; Stripe simulated only
-5. **Automation and AI**: workflow editor, durable execution, templates, assistant, sequences, n8n, webhooks
+5. **Automation and AI**: workflow editor, durable execution, templates, assistant, sequences, n8n, webhooks: built; Claude and n8n simulated only
 6. **Marketing and service**: forms, WordPress, campaigns, attribution, tickets, knowledge base, portal
 7. **Advanced**: custom reports, REST API, MCP server, hardening

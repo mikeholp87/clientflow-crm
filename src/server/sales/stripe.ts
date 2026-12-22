@@ -8,7 +8,7 @@ import { UserError } from "../errors";
 export const stripeClient = (key: string) => new Stripe(key, { maxNetworkRetries: 1, timeout: 20_000 });
 export type StripeLike = Pick<Stripe, "checkout" | "refunds" | "invoicePayments">;
 type Make = (key: string) => StripeLike;
-const asPublic = <T>(fn: (tx: Tx) => Promise<T>) => sql.begin(async (tx) => { await tx`select set_config('role', 'anon', true)`; return fn(tx); }) as Promise<T>;
+export const asPublic = <T>(fn: (tx: Tx) => Promise<T>) => sql.begin(async (tx) => { await tx`select set_config('role', 'anon', true)`; return fn(tx); }) as Promise<T>;
 export type PublicInvoice = { id: string; number: string; status: string; currency: string; issued_on: string; due_on: string; note: string; subtotal_minor: number; tax_minor: number; total_minor: number; paid_minor: number; bill_to: string | null; payable: boolean;
   items: { description: string; quantity: number; unit_minor: number; discount_bp: number; tax_bp: number; net_minor: number }[]; brand: { name: string; color: string; website: string | null; booking_url: string | null }; from: { legal_name: string | null; address: string | null; tax_number: string | null; footer: string | null } };
 const TOKEN = /^[0-9a-f]{64}$/;

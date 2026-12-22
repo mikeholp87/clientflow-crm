@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { answerPublic, payPublic } from "@/app/actions/public";
+import { answerPublic, payPublic, unsubscribePublic } from "@/app/actions/public";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -17,4 +17,9 @@ export function Answer({ token, version, kind }: { token: string; version: numbe
 export function Pay({ token, label }: { token: string; label: string }) {
   const [error, setError] = useState(""), [pending, start] = useTransition();
   return <div className="grid justify-items-start gap-2"><Button disabled={pending} onClick={() => start(async () => { const r = await payPublic(token); if (r && !r.ok) setError(r.error); })}>{pending ? "Opening" : label}</Button>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}</div>;
+}
+export function Unsubscribe({ token, from }: { token: string; from: string }) {
+  const [done, setDone] = useState(false), [error, setError] = useState(""), [pending, start] = useTransition();
+  if (done) return <p role="status" className="rounded-lg border bg-muted p-4 text-sm">Done. {from} will not send you more email.</p>;
+  return <div className="grid justify-items-start gap-2 text-sm"><p>You will no longer receive email from {from}.</p><Button disabled={pending} onClick={() => start(async () => { const r = await unsubscribePublic(token); if (r.ok) setDone(true); else setError(r.error); })}>Unsubscribe</Button>{error && <p role="alert" className="text-destructive">{error}</p>}</div>;
 }

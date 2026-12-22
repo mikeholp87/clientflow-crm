@@ -22,7 +22,7 @@ export const approveEmail = action(z.object({ id }), "email.write", async (tx, i
 export const reopenEmail = action(z.object({ id }), "email.write", async (tx, i) => { await tx`select app.reopen_email(${i.id})`; });
 export const setThreadStatus = action(z.object({ id, status: z.enum(["open", "closed"]) }), "email.write", async (tx, i) => { await tx`update email_threads set status = ${i.status} where id = ${i.id}`; });
 
-export const saveTemplate = action(z.object({ id: optId, name: z.string().trim().min(1, "Enter a name").max(120), business_id: optId, subject, body }), "email.write", async (tx, { id: tid, ...i }, ctx) => {
+export const saveTemplate = action(z.object({ id: optId, name: z.string().trim().min(1, "Enter a name").max(120), business_id: optId, category: z.string().trim().max(60).default(""), subject, body }), "email.write", async (tx, { id: tid, ...i }, ctx) => {
   if (tid) await tx`update email_templates set ${tx({ ...i, business_id: i.business_id ?? null })} where id = ${tid} and org_id = ${ctx.orgId}`;
   else await tx`insert into email_templates ${tx({ ...i, business_id: i.business_id ?? null, org_id: ctx.orgId })}`;
 });

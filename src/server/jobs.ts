@@ -6,6 +6,7 @@ import { runAssessment, runSchedule } from "./revenue/assess";
 import { scoreContacts } from "./revenue/leads";
 import { runResearch } from "./revenue/research";
 import { billSubscription } from "./sales/billing";
+import { runWorkflow } from "./automation/run";
 import { rollbackImport, runImportBatch } from "./crm/imports";
 
 type Job = { id: string; kind: string; payload: Record<string, string>; attempts: number; max_attempts: number; run_as: string | null };
@@ -22,6 +23,7 @@ const handlers: Record<string, (job: Job, asUser: <T>(fn: (tx: Tx) => Promise<T>
   "assessment.run": (job, asUser) => runAssessment(asUser, job.payload.assessment_id),
   "assessment.schedule": (job, asUser) => runSchedule(asUser, job.payload.schedule_id),
   "subscription.invoice": (job, asUser) => billSubscription(asUser, job.payload.subscription_id),
+  "workflow.run": (job, asUser) => runWorkflow(asUser, job.payload.run_id),
   "research.run": (job, asUser) => runResearch(asUser, job.payload.campaign_id),
   "scores.run": async (job, asUser) => { let after: string | null = null; do { const from: string | undefined = after ?? undefined; after = await asUser((tx) => scoreContacts(tx, job.payload.org_id, { after: from })); } while (after); },
 };
@@ -54,6 +56,7 @@ export function createWorker(adminUrl: string, only = "") {
         run_at = now() + make_interval(secs => ${2 ** job.attempts * 15}), finished_at = ${dead ? new Date() : null} where id = ${job.id}`;
       if (dead && job.kind.startsWith("import.")) await admin`update imports set status = 'failed', error = ${message}, finished_at = now() where id = ${job.payload.import_id}`;
       if (dead && job.kind === "assessment.run") await admin`update assessments set status = 'failed', error = 'The check could not be completed. Run it again.', completed_at = now() where id = ${job.payload.assessment_id}`;
+      if (dead && job.kind === "workflow.run") await admin`update workflow_runs set status = 'failed', error = 'The run could not be completed.', finished_at = now() where id = ${job.payload.run_id} and status in ('running','waiting','approval')`;
       if (dead && job.kind === "research.run") await admin`update research_campaigns set status = 'failed', error = 'The research could not be completed.' where id = ${job.payload.campaign_id}`;
       console.error(`job ${job.id} (${job.kind}) attempt ${job.attempts} failed: ${message}`);
     } finally {
@@ -70,6 +73,7 @@ export function createWorker(adminUrl: string, only = "") {
     await admin`insert into background_jobs (org_id, kind, payload, run_as, dedupe_key)
       select s.org_id, 'subscription.invoice', jsonb_build_object('subscription_id', s.id), s.created_by, 'subscription.invoice:' || s.id || ':' || s.renews_on from subscriptions s join businesses o on o.id = s.business_id
       where s.source = 'manual' and s.status = 'active' and s.renews_on <= (now() at time zone o.timezone)::date and s.created_by is not null on conflict (dedupe_key) do nothing`;
+    await admin`select app.workflow_tick()`;
   };
   const heartbeat = () => admin`insert into worker_heartbeats (worker_id) values (${id}) on conflict (worker_id) do update set seen_at = now()`;
   return { runOne, heartbeat, schedule, close: () => admin.end() };

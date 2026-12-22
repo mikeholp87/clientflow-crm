@@ -9,14 +9,14 @@ export type NavItem = { label: string; icon: LucideIcon; href?: string; permissi
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Workspace", items: [
     { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }, { label: "My Day", icon: Sun, href: "/my-day" },
-    { label: "AI Assistant", icon: Bot }, { label: "Notifications", icon: Bell, href: "/notifications" }] },
+    { label: "AI Assistant", icon: Bot, href: "/assistant", permission: "ai.use" }, { label: "Notifications", icon: Bell, href: "/notifications" }] },
   { group: "CRM", items: [
     { label: "Contacts", icon: Users, href: "/contacts", permission: "contacts.read" }, { label: "Companies", icon: Building2, href: "/companies", permission: "contacts.read" },
     { label: "Leads", icon: Target, href: "/leads", permission: "contacts.read" }, { label: "Deals", icon: Briefcase, href: "/deals", permission: "deals.read" },
     { label: "Pipelines", icon: KanbanSquare, href: "/pipelines", permission: "deals.read" }, { label: "Activities", icon: Activity, href: "/activities", permission: "tasks.read" },
     { label: "Tasks", icon: ListChecks, href: "/tasks", permission: "tasks.read" }] },
   { group: "Communications", items: [
-    { label: "Unified Inbox", icon: Inbox, href: "/inbox", permission: "email.read" }, { label: "Email Templates", icon: Mail, href: "/templates", permission: "email.read" }, { label: "Sequences", icon: Repeat }, { label: "Meetings", icon: CalendarClock, href: "/meetings", permission: "tasks.read" }, { label: "Calendar", icon: Calendar, href: "/calendar", permission: "tasks.read" }] },
+    { label: "Unified Inbox", icon: Inbox, href: "/inbox", permission: "email.read" }, { label: "Email Templates", icon: Mail, href: "/templates", permission: "email.read" }, { label: "Sequences", icon: Repeat, href: "/sequences", permission: "workflows.read" }, { label: "Meetings", icon: CalendarClock, href: "/meetings", permission: "tasks.read" }, { label: "Calendar", icon: Calendar, href: "/calendar", permission: "tasks.read" }] },
   { group: "Marketing", items: [
     { label: "Campaigns", icon: Megaphone }, { label: "Forms", icon: FormInput }, { label: "Landing Pages", icon: Globe }, { label: "Lead Sources", icon: Filter }, { label: "Audience Segments", icon: UserPlus }] },
   { group: "Sales", items: [
@@ -25,7 +25,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Intelligence", items: [
     { label: "Lead Discovery", icon: Radar, href: "/research", permission: "research.read" }, { label: "Website Audits", icon: Gauge, href: "/audits", permission: "research.read" }, { label: "Lead Scoring", icon: Star, href: "/scoring", permission: "contacts.read" }, { label: "Recommendations", icon: Sparkles, href: "/recommendations", permission: "research.read" }, { label: "Competitor Research", icon: Swords }] },
   { group: "Automation", items: [
-    { label: "Workflows", icon: Workflow }, { label: "AI Agents", icon: Bot }, { label: "Scheduled Jobs", icon: CalendarClock }, { label: "Webhooks", icon: Webhook }, { label: "Execution Logs", icon: ScrollText }] },
+    { label: "Workflows", icon: Workflow, href: "/workflows", permission: "workflows.read" }, { label: "AI Agents", icon: Bot }, { label: "Scheduled Jobs", icon: CalendarClock, href: "/jobs", permission: "workflows.read" }, { label: "Webhooks", icon: Webhook, href: "/webhooks", permission: "workflows.read" }, { label: "Execution Logs", icon: ScrollText, href: "/runs", permission: "workflows.read" }] },
   { group: "Customer Service", items: [{ label: "Support Tickets", icon: LifeBuoy }, { label: "Knowledge Base", icon: BookOpen }, { label: "Customer Portal", icon: MessagesSquare }] },
   { group: "Reporting", items: [
     { label: "Sales Analytics", icon: BarChart3 }, { label: "Revenue Analytics", icon: LineChart }, { label: "Marketing Analytics", icon: Search }, { label: "Activity Reports", icon: Activity }, { label: "Custom Reports", icon: FileText }] },

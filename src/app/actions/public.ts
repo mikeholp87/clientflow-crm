@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Result } from "@/server/action";
 import { UserError } from "@/server/errors";
 import { limited } from "@/server/limit";
-import { answerDocument, payInvoice } from "@/server/sales/stripe";
+import { answerDocument, asPublic, payInvoice } from "@/server/sales/stripe";
 
 const token = z.string().regex(/^[0-9a-f]{64}$/), SLOW = "Too many attempts. Wait 15 minutes and try again.";
 const RESULT: Record<string, string> = { closed: "This document was already answered or withdrawn. Reload the page.", expired: "This document has expired. Ask for a new one.", changed: "This document has changed. Reload the page and read it again.", invalid: "Enter your full name." };
@@ -22,4 +22,9 @@ export async function payPublic(input: string): Promise<Result<null>> {
   try { url = await payInvoice(t.data, process.env.APP_URL ?? "http://localhost:3000"); }
   catch (e) { if (!(e instanceof UserError)) console.error("checkout failed:", e instanceof Error ? e.message : e); return { ok: false, error: e instanceof UserError ? e.message : "The payment page could not be opened. Try again or contact the sender." }; }
   redirect(url);
+}
+export async function unsubscribePublic(input: string): Promise<Result<null>> {
+  const t = z.uuid().safeParse(input); if (!t.success) return { ok: false, error: "This link is not valid." };
+  if (await limited("unsubscribe", t.data, 10)) return { ok: false, error: SLOW };
+  return (await asPublic(async (tx) => (await tx`select app.unsubscribe(${t.data}) as n`)[0].n)) ? { ok: true, data: null } : { ok: false, error: "This link is not valid." };
 }

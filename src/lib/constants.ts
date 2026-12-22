@@ -2,6 +2,7 @@ export const LIFECYCLE = {
   subscriber: "Subscriber", lead: "Lead", mql: "Marketing qualified lead", sql: "Sales qualified lead", opportunity: "Opportunity",
   customer: "Customer", repeat_customer: "Repeat customer", former_customer: "Former customer", partner: "Partner", other: "Other",
 } as const;
+export const TEMPLATE_CATEGORIES = ["Consulting introduction", "Website assessment follow-up", "AI automation proposal", "Meeting confirmation", "Post-meeting follow-up", "Proposal reminder", "Sponsorship rate response", "Sponsorship negotiation", "Invoice reminder", "Client onboarding", "Customer reactivation", "Partnership proposal"];
 export const LEAD_STATUS = {
   new: "New", working: "Working", qualified: "Qualified", nurture: "Nurture", unqualified: "Unqualified", none: "Not a lead",
 } as const;

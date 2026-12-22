@@ -6,6 +6,11 @@ export type Sent = { externalId: string; threadId: string; messageId: string | n
 export type CalendarEvent = { id: string; title: string; start: Date; end: Date; location: string | null; attendees: string[]; canceled: boolean };
 export type Provider = { send(m: Outgoing): Promise<Sent>; fetchSince(since: Date): Promise<Incoming[]>; events?(from: Date, to: Date): Promise<CalendarEvent[]> };
 /** `definite` means the provider rejected the message, so it certainly was not delivered. */
+/** The address in a permanent delivery failure notice, or null. Temporary (4.x.x) failures do not count. */
+export function bouncedAddress(m: Pick<Incoming, "from" | "body">): string | null {
+  if (!/^(mailer-daemon|postmaster)@/i.test(m.from) || !/\b5\.\d{1,3}\.\d{1,3}\b|\b55[0-4]\b/.test(m.body)) return null;
+  return /(?:final-recipient:\s*rfc822;\s*|(?:delivered|delivery) to\s+)<?([^\s<>;,]+@[^\s<>;,]+\.[a-z]{2,})/i.exec(m.body)?.[1].toLowerCase() ?? null;
+}
 export class SendError extends Error {
   constructor(message: string, readonly definite: boolean, readonly retry = false) { super(message); }
 }

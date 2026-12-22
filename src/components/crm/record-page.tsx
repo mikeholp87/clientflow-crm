@@ -149,5 +149,5 @@ export function StagePicker({ deal, stages }: { deal: { id: string; stage_id: st
 }
 
 export function RelatedDeals({ deals }: { deals: { id: string; title: string; stage_name: string; stage_color: string; amount: string }[] }) {
-  return <Panel title="Deals">{deals.length === 0 ? <p className="text-sm text-muted-foreground">No deals yet.</p> : <ul className="grid gap-2 text-sm">{deals.map((d) => <li key={d.id} className="flex items-center gap-2"><Link href={`/deals/${d.id}`} className={cn(linkClass, "min-w-0 flex-1 truncate")}>{d.title}</Link><Pill color={d.stage_color}>{d.stage_name}</Pill><span className="tabular-nums">{d.amount}</span></li>)}</ul>}</Panel>;
+  return <Panel title="Deals">{deals.length === 0 ? <p className="text-sm text-muted-foreground">No deals yet.</p> : <ul className="grid grid-cols-1 gap-2 text-sm">{deals.map((d) => <li key={d.id} className="flex items-center gap-2"><Link href={`/deals/${d.id}`} className={cn(linkClass, "min-w-0 flex-1 truncate")}>{d.title}</Link><Pill color={d.stage_color}>{d.stage_name}</Pill><span className="tabular-nums">{d.amount}</span></li>)}</ul>}</Panel>;
 }

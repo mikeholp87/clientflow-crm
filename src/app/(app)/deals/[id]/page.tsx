@@ -5,6 +5,8 @@ import { RecordActions, StagePicker, TagEditor, TaskList, Timeline } from "@/com
 import { Facts, linkClass, Page, Panel } from "@/components/crm/ui";
 import { PRIORITY } from "@/lib/constants";
 import { ago, date, money } from "@/lib/format";
+import { StartButton } from "@/components/crm/automation";
+import { startable } from "@/server/automation/state";
 import { requireContext } from "@/server/context";
 import { withUser } from "@/server/db";
 import { getDeal, listTasks, timeline } from "@/server/crm/records";
@@ -22,14 +24,14 @@ export default async function DealPage({ params }: { params: Promise<{ id: strin
     return {
       deal, stages: [...(await tx<{ id: string; name: string; kind: string; color: string }[]>`select id, name, kind, color from pipeline_stages where pipeline_id = ${deal.pipeline_id} order by position`)],
       history: await tx`select h.id, h.from_stage, h.to_stage, h.seconds_in_previous, h.created_at, coalesce(nullif(p.full_name,''), p.email::text) as actor from deal_stage_history h left join profiles p on p.id = h.actor_id where h.deal_id = ${id} order by h.id desc`,
-      tasks: (await listTasks(tx, all, { size: "50" }, { deal_id: id })).rows, items: await timeline(tx, all, { deal_id: id }), tags: await recordTags(tx, "deal_id", id), ai: (await services(tx, ctx)).ai,
+      tasks: (await listTasks(tx, all, { size: "50" }, { deal_id: id })).rows, items: await timeline(tx, all, { deal_id: id }), start: ctx.permissions.includes("workflows.write") ? await startable(tx, ctx, ["workflow"]) : [], tags: await recordTags(tx, "deal_id", id), ai: (await services(tx, ctx)).ai,
     };
   });
   if (!d) notFound();
   const { deal } = d;
   const link = { deal_id: id, business_id: deal.business_id };
   return (
-    <Page title={deal.title} actions={<><NewProposal business={deal.business_id} deal={id} ai={d.ai} /><RecordActions entity="deal" record={deal as never} labels={{ company_id: deal.company_name, primary_contact_id: deal.contact_name }} archived={!!deal.archived_at} /></>}>
+    <Page title={deal.title} actions={<><NewProposal business={deal.business_id} deal={id} ai={d.ai} />{d.start.length > 0 && <StartButton record={{ deal_id: id }} items={d.start} />}<RecordActions entity="deal" record={deal as never} labels={{ company_id: deal.company_name, primary_contact_id: deal.contact_name }} archived={!!deal.archived_at} /></>}>
       {deal.stalled && <p className="rounded-lg border border-warning/50 bg-warning/10 px-4 py-2 text-sm">No activity since {date(deal.last_activity_at, ctx.timezone)}. This deal is stalled.</p>}
       <StagePicker deal={deal} stages={d.stages} />
       <TagEditor entity="deal" id={id} tags={d.tags} />

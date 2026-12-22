@@ -11,6 +11,8 @@ import { AiEmail, ScorePanel } from "@/components/crm/revenue";
 import { scoreHistory } from "@/server/revenue/leads";
 import { services } from "@/server/revenue/state";
 import { mailboxesAndTemplates } from "@/server/comms/email";
+import { StartButton } from "@/components/crm/automation";
+import { startable } from "@/server/automation/state";
 import { requireContext } from "@/server/context";
 import { withUser } from "@/server/db";
 import { listTasks, timeline, type DealRow } from "@/server/crm/records";
@@ -31,7 +33,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
       deals: [...(await tx<DealRow[]>`select d.*, s.name as stage_name, s.color as stage_color from deals d join pipeline_stages s on s.id = d.stage_id where d.archived_at is null
         and (d.primary_contact_id = ${id} or exists (select 1 from deal_contacts x where x.deal_id = d.id and x.contact_id = ${id})) order by d.created_at desc`)],
       tasks: (await listTasks(tx, { ...ctx, businessId: null }, { size: "50" }, { contact_id: id })).rows,
-      items: await timeline(tx, { ...ctx, businessId: null }, { contact_id: id }), tags: await recordTags(tx, "contact_id", id), mail: ctx.permissions.includes("email.write") ? await mailboxesAndTemplates(tx, ctx) : null, scores: await scoreHistory(tx, id), ai: (await services(tx, ctx)).ai,
+      items: await timeline(tx, { ...ctx, businessId: null }, { contact_id: id }), start: ctx.permissions.includes("workflows.write") ? await startable(tx, ctx, ["sequence", "workflow"]) : [], tags: await recordTags(tx, "contact_id", id), mail: ctx.permissions.includes("email.write") ? await mailboxesAndTemplates(tx, ctx) : null, scores: await scoreHistory(tx, id), ai: (await services(tx, ctx)).ai,
     };
   });
   if (!d) notFound();
@@ -47,7 +49,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
       {ctx.permissions.includes("contacts.delete") && ctx.orgWide && !c.archived_at && <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/contacts/duplicates?contact=${id}`} />}>Merge</Button>}
       {d.mail && !c.archived_at && <EmailContact contact={id} {...d.mail} />}
       {d.mail && d.ai && !c.archived_at && <AiEmail contact={id} mailboxes={d.mail.mailboxes} />}
-      <RecordActions entity="contact" record={c as never} labels={labels} archived={!!c.archived_at} /></>}>
+      {d.start.length > 0 && <StartButton record={{ contact_id: id }} items={d.start} />}<RecordActions entity="contact" record={c as never} labels={labels} archived={!!c.archived_at} /></>}>
       {c.archived_at && <p className="rounded-lg border bg-muted px-4 py-2 text-sm">This contact is archived and hidden from lists.</p>}
       <TagEditor entity="contact" id={id} tags={d.tags} />
       <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)_20rem]">

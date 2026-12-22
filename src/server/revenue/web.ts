@@ -2,7 +2,7 @@ import "server-only";
 import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
-import { BlockList, isIP } from "node:net";
+import { BlockList, isIP, type LookupFunction } from "node:net";
 import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 
 export const AGENT = "AutomojicCRM";
@@ -20,6 +20,30 @@ export class FetchError extends Error {}
 export type Fetched = { url: string; status: number; type: string; body: string };
 export type Fetcher = (url: string) => Promise<Fetched>;
 
+const publicLookup: LookupFunction = (h, o, cb) => dnsLookup(h, { ...o, all: true }, (e, list) => {
+  if (e) return cb(e, "", 4);
+  if (!list.length || list.some((a) => !isPublicAddress(a.address))) return cb(new FetchError("That address is not public."), "", 4);
+  if (o.all) (cb as unknown as (e: null, l: typeof list) => void)(null, list); else cb(null, list[0].address, list[0].family);
+});
+/** A self-hosted n8n often lives on a private address. The server's operator, never a CRM user, can allow that. */
+const privateAllowed = () => process.env.ALLOW_PRIVATE_WEBHOOKS === "1";
+export function webhookProblem(raw: string): string | null {
+  const u = URL.canParse(raw) ? new URL(raw) : null;
+  if (!u || !/^https?:$/.test(u.protocol) || u.username || u.password) return "Enter a full web address without a user name or password.";
+  if (privateAllowed()) return null;
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+  return u.protocol !== "https:" ? "The address must start with https://." : isIP(host) && !isPublicAddress(host) ? "That address is not public." : null;
+}
+/** Posts JSON once. Redirects are not followed, and the answer's body is not read. Returns the HTTP status. */
+export function postJson(raw: string, body: string, headers: Record<string, string>): Promise<number> {
+  const bad = webhookProblem(raw); if (bad) return Promise.reject(new FetchError(bad));
+  const url = new URL(raw);
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === "https:" ? https : http).request(url, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { ...headers, "content-type": "application/json", "content-length": Buffer.byteLength(body), "user-agent": `${AGENT}/1.0` }, ...(privateAllowed() ? {} : { lookup: publicLookup }) },
+      (res) => { resolve(res.statusCode ?? 0); res.destroy(); });
+    req.on("error", reject); req.end(body);
+  });
+}
 function once(url: URL, signal: AbortSignal): Promise<Fetched & { location?: string }> {
   return new Promise((resolve, reject) => {
     const host = url.hostname.replace(/^\[|\]$/g, "");
@@ -28,11 +52,7 @@ function once(url: URL, signal: AbortSignal): Promise<Fetched & { location?: str
     const req = (url.protocol === "https:" ? https : http).get(url, {
       signal, headers: { "user-agent": `${AGENT}/1.0`, accept: "text/html,text/plain;q=0.8", "accept-encoding": "gzip, br" },
       // Checked inside the lookup the socket itself uses, so the address that was checked is the address connected to.
-      lookup: (h, o, cb) => dnsLookup(h, { ...o, all: true }, (e, list) => {
-        if (e) return cb(e, "", 4);
-        if (!list.length || list.some((a) => !isPublicAddress(a.address))) return cb(new FetchError("That address is not public."), "", 4);
-        if (o.all) (cb as unknown as (e: null, l: typeof list) => void)(null, list); else cb(null, list[0].address, list[0].family);
-      }),
+      lookup: publicLookup,
     }, (res) => {
       const chunks: Buffer[] = []; let size = 0;
       res.on("data", (c: Buffer) => { size += c.length; if (size > MAX) { req.destroy(new FetchError("The page is too large to check.")); return; } chunks.push(c); });

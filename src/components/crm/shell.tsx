@@ -120,6 +120,7 @@ function Palette({ open, setOpen, create }: { open: boolean; setOpen: (o: boolea
 }
 
 export function Shell({ children, startCollapsed }: { children: React.ReactNode; startCollapsed: boolean }) {
+  const path = usePathname();
   const { ctx, unread } = useApp();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
@@ -153,7 +154,7 @@ export function Shell({ children, startCollapsed }: { children: React.ReactNode;
             <DropdownMenuTrigger render={<Button size="sm" />}><Plus /><span className="hidden sm:inline">Create</span><span className="sr-only sm:hidden">Create</span></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">{CREATE.filter((c) => ctx.permissions.includes(c.permission)).map((c) => <DropdownMenuItem key={c.key} onClick={() => setCreating(c.key)}><c.icon />{c.label}</DropdownMenuItem>)}</DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="ghost" size="icon-sm" className="max-sm:hidden" disabled aria-label="AI assistant, not available yet" title="AI assistant is not available yet"><Bot /></Button>
+          {ctx.permissions.includes("ai.use") && <Button variant="ghost" size="icon-sm" className="max-sm:hidden" aria-label="AI assistant" nativeButton={false} render={<Link href={/^\/(contacts|companies|deals)\/[0-9a-f-]{36}$/.test(path) ? `/assistant?from=${path}` : "/assistant"} />}><Bot /></Button>}
           <Button variant="ghost" size="icon-sm" className="relative" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} nativeButton={false} render={<Link href="/notifications" />}><Bell />{unread > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-destructive" />}</Button>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Account menu" />}><User /></DropdownMenuTrigger>

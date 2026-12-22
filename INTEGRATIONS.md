@@ -8,9 +8,10 @@
 | Cal.com bookings | 2 | A webhook created on the Integrations page | Built, simulated |
 | VisiScan | 3 | API key with `scans:read` and `scans:write` | Built, simulated |
 | DataForSEO business listings | 3 | API login and password, paid per search | Built, simulated |
-| Anthropic API (Claude) | 3 and 5 | API key | Drafting built, simulated; assistant not built |
+| Anthropic API (Claude) | 3 and 5 | API key | Drafting, workflow analysis and assistant built, simulated |
 | Stripe | 4 | Restricted key and webhook secret per business | Built; tested with signed simulated events only |
-| n8n | 5 | Instance URL, signing secret | Not built |
+| n8n | 5 | A Webhook node address, approved on the Webhooks page | Built; tested against a local server, never a real n8n |
+| Webhooks in and out | 5 | Nothing | Built; tested locally |
 | WordPress | 6 | Application password or plugin token | Not built |
 
 Works without external accounts: CSV exports from HubSpot, HighLevel and Google Contacts are recognized by the importer.
@@ -41,7 +42,19 @@ Google Places, Apollo and Apify are not built. Export their results to CSV, or p
 
 Save an API key, then turn AI on and set a monthly limit. The default model is Claude Opus 5.6, which needs 30-day data retention on the Anthropic account. Requests use Anthropic's server-side fallback: if a safety check declines a request, another Claude model may answer it. Usage and estimated cost are recorded for each request. The limit is checked before a request, so simultaneous requests can pass it slightly.
 
-Claude receives only the records needed for the task: names, job title, company, website findings, deal notes, and the last five emails when drafting an email. It has no tools and no database access. Ollama is not built.
+Claude receives only the records needed for the task: names, job title, company, website findings, deal notes, and the last five emails when drafting an email. The assistant can also look up the records the signed-in person may see, through fixed functions, and prepare changes for that person to confirm. It has no direct database access. Ollama is not built.
+
+## n8n and other webhooks
+
+**Calling out.** On the Webhooks page an administrator approves an address and receives a signing secret, shown once. Workflows can call only approved addresses. For n8n, use the production address of a Webhook node. Each call is a JSON POST with:
+
+- `x-automojic-timestamp`: Unix time
+- `x-automojic-signature`: `sha256=` and the HMAC-SHA256, in hex, of the timestamp, a dot and the raw body
+- `idempotency-key`: the same for every retry of a step, so the receiver can ignore repeats
+
+An n8n on a private address needs `ALLOW_PRIVATE_WEBHOOKS=1` on the web app and the worker. Read the warning in [SECURITY.md](SECURITY.md) first.
+
+**Calling in.** Create a workflow that starts with "Webhook received", create its secret and publish it. Send a JSON object of at most 64 KB with `Authorization: Bearer <secret>`, and an `Idempotency-Key` if the event can arrive twice. Fields are available in steps as `{{payload.name}}`.
 
 ## Stripe
 

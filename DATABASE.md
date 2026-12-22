@@ -12,6 +12,7 @@ Migrations are in `supabase/migrations`, applied in order by `pnpm db:migrate`, 
 - **Operations:** `imports`, `import_rows`, `background_jobs`, `notifications`, `audit_logs`, `rate_limits`
 
 - **Sales and payments:** `products`, `proposals` (also quotes and contracts), `document_versions`, `document_templates`, `billing_profiles`, `invoices`, `invoice_items`, `payments`, `subscriptions`, `stripe_accounts`, `stripe_secrets`, `stripe_events`, `sponsorships`, `sponsorship_deliverables`
+- **Automation and AI:** `workflows` (also sequences), `workflow_versions`, `workflow_runs`, `workflow_steps`, `workflow_hooks`, `webhook_targets`, `webhook_target_secrets`, `suppressions`, `ai_conversations`, `ai_messages`, `ai_actions`
 
 Money figures: *collected* is payments less refunds in the period; *outstanding* is the unpaid part of issued invoices; *recurring* is active subscriptions as a monthly amount before tax; *churn* is subscriptions canceled in the period out of those running when it began. "Paid", "partly paid" and "overdue" are worked out from amounts and dates, not stored.
 

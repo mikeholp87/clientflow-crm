@@ -10,7 +10,7 @@
 
 ## Phase 1: open
 - [ ] Run the Docker Compose stack once (needs a Docker daemon)
-- [ ] First CI run on GitHub
+- [x] First passing CI run on GitHub
 - [ ] `script-src` content security policy
 - [ ] Invitations are links to copy; send them by email once Phase 2 has email
 
@@ -44,8 +44,20 @@
 
 - [ ] Try Stripe with a real test-mode account
 - [ ] Media kits (need TubeAnalytics)
-- [ ] Automatic overdue reminders (Phase 5 workflows)
+- [x] Overdue reminders, as a workflow template
 
-## Phase 5: next
+## Phase 5: done
 
-Phases 5 to 7: see ROADMAP.md. Scenario 3 (simulated inquiry) needs the public forms of phase 6.
+- [x] Workflow editor, versions, test mode, durable runs, approvals, retries, log, 7 templates
+- [x] Sequences with stop rules, daily mailbox limits, unsubscribe links, do-not-email list
+- [x] Incoming and outgoing webhooks, n8n, scheduled jobs page
+- [x] Assistant with confirmed actions, AI usage
+- [x] Scenario 3, started by an incoming webhook
+
+## Phase 5: open
+
+- [ ] One real conversation with a Claude key, and one real n8n call
+
+## Phase 6: next
+
+Phases 6 and 7: see ROADMAP.md.
