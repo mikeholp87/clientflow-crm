@@ -6,4 +6,4 @@
 4. **Sales and payments**: catalog, proposals, quotes, contracts, invoices, Stripe, subscriptions, sponsorships: built; Stripe simulated only
 5. **Automation and AI**: workflow editor, durable execution, templates, assistant, sequences, n8n, webhooks: built; Claude and n8n simulated only
 6. **Marketing and service**: forms, WordPress, campaigns, attribution, tickets, knowledge base, portal: built; WordPress plugin tested in a local WordPress
-7. **Advanced**: reports, REST API, MCP server, permissions, integration management, self-hosting tools: built; Docker and hosted deployment not yet run
+7. **Advanced**: reports, REST API, MCP server, permissions, integration management, self-hosting tools: built; Docker tested on GitHub Actions, hosted deployment not yet run

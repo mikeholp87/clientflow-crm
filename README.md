@@ -2,7 +2,7 @@
 
 A multi-tenant CRM for running several businesses from one workspace. Next.js, TypeScript and PostgreSQL with row-level security.
 
-**Status:** all 7 phases are built and tested locally. It has not run in production. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. The Docker stack and the hosted Supabase and Vercel path have never been run. Parts that are not built are marked in the app. See [TASKS.md](TASKS.md).
+**Status:** all 7 phases are built and tested locally. It has not run in production. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. The Docker stack is installed, backed up and restored on GitHub Actions only, and the hosted Supabase and Vercel path has never been run. Parts that are not built are marked in the app. See [TASKS.md](TASKS.md).
 
 ## What works today
 

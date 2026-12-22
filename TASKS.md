@@ -9,7 +9,7 @@
 - [x] Unit, integration, browser and 100k-contact tests
 
 ## Phase 1: open
-- [ ] Run the Docker Compose stack once (needs a Docker daemon)
+- [x] Run the Docker Compose stack once
 - [x] First passing CI run on GitHub
 - [ ] `script-src` content security policy
 - [ ] Invitations are links to copy; send them by email once Phase 2 has email
@@ -82,7 +82,8 @@
 
 ## Phase 7: open
 
-- [ ] First passing `compose` job on GitHub Actions
+- [x] First passing `compose` job on GitHub Actions
+- [ ] Install on a real server with TLS and email, then run the upgrade script once
 - [ ] Connect a real Claude Code and a real Codex to the MCP server
 - [ ] One trial on hosted Supabase and Vercel
 - [ ] Competitor research

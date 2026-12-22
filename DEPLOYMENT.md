@@ -1,6 +1,6 @@
 # Deployment
 
-> **Not yet proven:** the Docker stack has never been started, because the development machine has no Docker daemon. A GitHub Actions job (`compose`) builds it, starts it, checks its health, backs it up and restores it; wait for that job to pass before relying on it. The Supabase and Vercel path has not been tried. Backup, verification and restore were tested against a local PostgreSQL 17.
+> **What has been proven:** on every push, a GitHub Actions job installs the Docker stack on Ubuntu, checks its health, backs it up, verifies the backup and restores it into a new volume. It does not test sign-up email, a TLS proxy or `deploy/upgrade.sh`. The Supabase and Vercel path has not been tried.
 
 | Option | Use it when |
 |---|---|
