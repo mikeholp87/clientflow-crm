@@ -10,6 +10,8 @@ import type { Line } from "@/lib/billing";
 import { createInvoice } from "@/server/sales/billing";
 import { slugify, toLocal } from "@/lib/format";
 import { FLOW_TEMPLATES } from "@/lib/flow";
+import { FORM_TEMPLATES, readAnswers, type FormField } from "@/lib/forms";
+import { submitForm } from "@/server/marketing";
 import { testWorkflow } from "@/server/automation/run";
 
 const EMAIL = "demo@automojic.example", PASSWORD = process.env.DEMO_PASSWORD ?? "demo-password-local";
@@ -27,7 +29,7 @@ async function main() {
   const { data: made, error } = await auth.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Demo Owner" } });
   if (error) throw new Error(error.code === "email_exists" ? "Demonstration data already exists. Run pnpm db:reset --yes first." : error.message);
   const userId = made.user.id;
-  await withUser(userId, async (tx: Tx) => {
+  const later = await withUser(userId, async (tx: Tx) => {
     const [{ org }] = await tx`select app.create_organization('Demo Workspace') as org`;
     await tx`select app.mark_demo(${org})`;
     await tx`update profiles set timezone = 'America/New_York' where id = ${userId}`;
@@ -92,7 +94,37 @@ async function main() {
       if (i < 3 || i === 5) await tx`select app.publish_workflow(${id})`;
       if (i === 1 || i === 2) await tx`select app.set_workflow_status(${id}, false)`; // Both write email, and a demonstration has no mailbox.
     }
+    // Marketing and support.
+    const [site] = await tx`select id from lead_sources where org_id = ${org} and name = 'Website form'`, forms: { id: string; fields: FormField[] }[] = [];
+    for (const [b, key] of [["Be Remote Consulting", "consulting"], ["AI Search Mastery", "visibility"], ["AI Income Lab", "newsletter"], ["TubeAnalytics", "demo"]] as const) {
+      const t = FORM_TEMPLATES[key]; forms.push({ fields: t.fields, id: (await tx`insert into forms (org_id, business_id, name, template, title, button, thanks, fields, status, source_id, notify_id) values (${org}, ${biz(b)}, ${t.label}, ${key}, ${t.title}, ${t.button}, ${t.thanks}, ${tx.json(t.fields)}, 'active', ${site?.id ?? null}, ${userId}) returning id`)[0].id });
+    }
+    await tx`insert into landing_pages ${tx([{ org_id: org, business_id: biz("Be Remote Consulting"), form_id: forms[0].id, slug: "demo-ai-consulting", name: "Consulting page", headline: "Find out where AI saves your team time", body: "We look at how your team works and tell you what is worth automating, and what is not.\n\n# What you get\n- A call about your current process\n- A written list of options with rough costs\n- An honest answer if AI is not the right tool", status: "published" },
+      { org_id: org, business_id: biz("AI Search Mastery"), form_id: forms[1].id, slug: "demo-ai-visibility", name: "Visibility page", headline: "See how AI search describes your business", body: "", status: "draft" }])}`;
+    const links: { code: string; source: string; campaign: string }[] = [];
+    for (const [b, name, utm, channel, cost, label, source, video, article] of [["Be Remote Consulting", "Agent tutorial series", "agent-tutorials", "youtube", 0, "Tutorial 1 description", "youtube", "https://www.youtube.com/watch?v=demo-video-1", null], ["Be Remote Consulting", "Process guide", "process-guide", "blog", 12000, "Guide call to action", "blog", null, "https://blog.example/process-guide"], ["AI Search Mastery", "Visibility ads", "visibility-ads", "ads", 45000, "Ad group A", "google", null, null]] as const) {
+      const [{ id }] = await tx`insert into campaigns ${tx({ org_id: org, business_id: biz(b), name, utm, channel, status: "active", cost_minor: cost, currency: "USD" })} returning id`;
+      links.push({ source, campaign: utm, code: (await tx`insert into campaign_links ${tx({ org_id: org, campaign_id: id, label, destination: "https://demo.example/", source, video_url: video, article_url: article })} returning code`)[0].code });
+    }
+    await tx`insert into segments (org_id, name, rules) values (${org}, 'New leads', ${tx.json({ stage: "lead", status: "new" })}), (${org}, 'Consulting inquiries', ${tx.json({ form: forms[0].id })})`;
+    await tx`insert into knowledge_articles ${tx([["TubeAnalytics", "Connect a YouTube channel", "Getting started", "public", "published", "# Before you start\nYou need to be an owner of the channel.\n\n# Steps\n- Open Settings, then Channels\n- Choose Connect and sign in\n- Wait for the first import, which can take a few minutes"], ["TubeAnalytics", "Refund rules", "Billing", "internal", "published", "Ask the account owner before promising a refund."], ["VisiScan", "Read a visibility report", "Reports", "public", "draft", "Draft text."]].map(([b, title, category, visibility, status, body]) => ({ org_id: org, business_id: biz(b), title, category, visibility, status, body })))}`;
+    for (const [i, [subject, status, priority, words, reply]] of ([["Import stopped halfway", "new", "high", "The import stopped at 40 percent.", null], ["How do I add a teammate?", "awaiting", "medium", "I cannot find where to invite someone.", "Open Settings, then Team, and choose Invite."], ["Invoice address is wrong", "in_progress", "medium", "Our address changed in March.", null], ["Chart shows no data", "resolved", "low", "The chart is empty for last week.", "The data arrived this morning. Please reload the page."]] as const).entries()) {
+      const c = contacts[i * 5 + 1], [{ id }] = await tx`insert into customer_tickets ${tx({ org_id: org, business_id: biz(i % 2 ? "TubeAnalytics" : "VisiScan"), subject, priority, contact_id: c.id, company_id: c.company, assignee_id: i ? userId : null })} returning id`;
+      await tx`insert into ticket_messages (org_id, ticket_id, kind, body) values (${org}, ${id}, 'note', ${`The customer said:\n${words}`})`;
+      if (reply) await tx`insert into ticket_messages (org_id, ticket_id, kind, body) values (${org}, ${id}, 'reply', ${reply})`;
+      await tx`update customer_tickets set status = ${status} where id = ${id} and status <> ${status}`;
+    }
+    const [won] = await tx`select id, business_id from deals where org_id = ${org} and project_status is not null limit 1`;
+    if (won) await tx`insert into project_updates (org_id, business_id, deal_id, body) values (${org}, ${won.business_id}, ${won.id}, 'The first workflow is ready for your review.')`;
+    return { forms, links, emails: (await tx`select primary_email::text as e, full_name as n from contacts where org_id = ${org} order by created_at, id`).map((r) => ({ email: r.e as string, name: r.n as string })) };
   });
+  // Submitted through the public path after the records exist, as a visitor would. Two have no known visit.
+  for (let i = 0; i < 14; i++) {
+    const f = later.forms[i % 2], p = later.emails[i * 7], l = later.links[i % 2 ? 2 : i % 4 ? 1 : 0], at = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+    const a = readAnswers(f.fields, { ...Object.fromEntries(f.fields.filter((x) => x.required).map((x) => [x.key, x.options[0] ?? "We want to save time on reporting."])), ...p, company: "Example Company", website: "company.example" });
+    if (!a.ok) throw new Error(`demo form: ${JSON.stringify(a.errors)}`);
+    await submitForm(f.id, `demo-form-${i}`, a.data, i > 11 ? [] : [{ at: at(12 + i), source: l.source, campaign: l.campaign, link: l.code, landing: "https://demo.example/" }, ...(i % 3 ? [] : [{ at: at(1), source: "newsletter", landing: "https://demo.example/pricing" }])], null);
+  }
   console.log(`Demonstration workspace created. Sign in with ${EMAIL} / ${PASSWORD}`);
 }
 main().then(() => sql.end()).catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

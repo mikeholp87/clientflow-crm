@@ -50,7 +50,7 @@ test("scenario 3: a consulting inquiry gets a lead score, a reply draft and a fo
   const post = (token: string) => request.post(url, { headers: { authorization: `Bearer ${token}`, "idempotency-key": "inquiry-1" }, data: { name: "Ida Berg", email: "ida@inquiry.example", company: "Berg Studio" } });
   expect((await post(secret)).status()).toBe(409); await page.getByRole("button", { name: "Publish" }).click(); await expect(page.getByText("Active, version 1")).toBeVisible();
   expect((await post("x".repeat(43))).status()).toBe(401); expect((await post(secret)).status()).toBe(202); expect((await post(secret)).status()).toBe(200);
-  await expect(async () => { await page.goto("/runs?view=done"); await expect(page.locator("main tbody tr")).toHaveCount(1, { timeout: 1000 }); }).toPass({ timeout: 30_000 });
+  await expect(async () => { await page.goto("/runs"); await expect(page.locator("main tbody").getByText("Finished")).toHaveCount(1, { timeout: 1000 }); }).toPass({ timeout: 30_000 });
   await page.locator('main tbody a[href^="/runs/"]').first().click(); await expect(page.getByText("Score", { exact: true })).toBeVisible();
   await page.goto("/tasks"); await expect(page.getByText("Follow up on the consulting inquiry from Ida")).toBeVisible();
   await page.goto("/inbox?view=drafts"); await expect(page.getByText("Ida Berg").first()).toBeVisible();

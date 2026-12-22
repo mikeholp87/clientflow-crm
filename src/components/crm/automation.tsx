@@ -45,7 +45,7 @@ export function Workflows({ kind, items, children }: { kind: "workflow" | "seque
   );
 }
 
-export type EditorData = { sources: Pick<Sources, "mailbox" | "template" | "target" | "n8n">; deals: { id: string; name: string }[]; hook: Date | string | null };
+export type EditorData = { sources: Pick<Sources, "mailbox" | "template" | "target" | "n8n" | "form">; deals: { id: string; name: string }[]; hook: Date | string | null };
 export function WorkflowPage({ w, versions, data }: { w: WorkflowRow; versions: Version[]; data: EditorData }) {
   const { ctx, pipelines, lookups } = useApp(), can = useCan("workflows.write"), router = useRouter(), seq = w.kind === "sequence";
   const [draft, setDraft] = useState<Graph>(w.draft), [dirty, setDirty] = useState(false), [busy, start] = useTransition(), [open, setOpen] = useState<"test" | "settings" | "start" | null>(null), [secret, setSecret] = useState<{ url: string; secret: string } | null>(null);
@@ -173,7 +173,7 @@ export function Assistant({ on, conversations, current, messages, actions, about
     </Page>
   );
 }
-const FEATURE: Record<string, string> = { assistant: "Assistant", workflow: "Workflow analysis", "sponsorship.extract": "Reading sponsorship emails" };
+const FEATURE: Record<string, string> = { "ticket.reply": "Support reply drafts", assistant: "Assistant", workflow: "Workflow analysis", "sponsorship.extract": "Reading sponsorship emails" };
 export function UsageTable({ items }: { items: Usage[] }) {
   return <Box>{items.length === 0 ? <Empty title="No AI requests this month" /> : <table className={table}><thead><tr><th>Used for</th><th>Model</th><th className="text-right">Requests</th><th className="text-right">Not completed</th><th className="text-right">Tokens in</th><th className="text-right">Tokens out</th><th className="text-right">Estimated cost</th></tr></thead><tbody>{items.map((u, k) => <tr key={k} className="tabular-nums"><td>{FEATURE[u.feature] ?? u.feature.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase())}</td><td>{u.model}</td><td className="text-right">{u.calls}</td><td className="text-right">{u.failed}</td><td className="text-right">{u.input.toLocaleString("en-US")}</td><td className="text-right">{u.output.toLocaleString("en-US")}</td><td className="text-right">{u.cost === null ? "Unknown" : u.cost > 0 && u.cost < 10_000 ? "Under $0.01" : money(Math.round(u.cost / 10_000), "USD")}</td></tr>)}</tbody></table>}</Box>;
 }

@@ -14,7 +14,7 @@ describe("workflow language", () => {
     has({ ...g, edges: g.edges.slice(0, 1) }, "not connected");
     has(build("contact.created", [["add_tag", { tag: " " }]]), 'Fill in "Tag"');
     has(build("contact.created", [{ if: { field: "contact.lead_score", op: "contains", value: "5" }, yes: [["score", {}]] }]), "does not fit");
-    has(build("form.submitted", [["score", {}]]), "not built yet"); has(g, "started by adding contacts", "sequence");
+    expect(problems(build("form.submitted", [["score", {}]], { match: { form_id: "f" } }), "workflow")).toEqual([]); has(g, "started by adding contacts", "sequence");
     has(build("schedule", [["score", {}]], { config: { every: "week", day: "9", at: "25:00" } }), "Choose a day from 1 to 7");
   });
   it("never treats a missing fact as zero or as a match", () => {

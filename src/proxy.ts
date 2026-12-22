@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = /^\/(login|signup|forgot-password|auth\/|invite\/|api\/health|api\/webhooks\/|api\/public\/|d\/|i\/|u\/)/;
+const PUBLIC = /^\/(login|signup|forgot-password|auth\/|invite\/|api\/health|api\/webhooks\/|api\/public\/|d\/|i\/|u\/|f\/|p\/|kb\/|portal\/invite\/|embed\.js$)/;
 
 // Refreshes the session cookie and does an optimistic redirect. Real authorization happens in requireContext() and RLS.
 export async function proxy(request: NextRequest) {

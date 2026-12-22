@@ -13,6 +13,12 @@ Migrations are in `supabase/migrations`, applied in order by `pnpm db:migrate`, 
 
 - **Sales and payments:** `products`, `proposals` (also quotes and contracts), `document_versions`, `document_templates`, `billing_profiles`, `invoices`, `invoice_items`, `payments`, `subscriptions`, `stripe_accounts`, `stripe_secrets`, `stripe_events`, `sponsorships`, `sponsorship_deliverables`
 - **Automation and AI:** `workflows` (also sequences), `workflow_versions`, `workflow_runs`, `workflow_steps`, `workflow_hooks`, `webhook_targets`, `webhook_target_secrets`, `suppressions`, `ai_conversations`, `ai_messages`, `ai_actions`
+- **Marketing:** `campaigns`, `campaign_links`, `forms`, `form_submissions`, `landing_pages`, `landing_page_views`, `attribution_events`, `segments`
+- **Service:** `customer_tickets`, `ticket_messages`, `knowledge_articles`, `files`, `project_updates`, `portal_access`
+
+Files are stored in the database, up to 4 MB each, so a database backup contains them. Move them to object storage if they grow large.
+
+Attribution gives each person one visit: the earliest known, or the latest known before their first payment. People without a known visit stay in the report as their own row.
 
 Money figures: *collected* is payments less refunds in the period; *outstanding* is the unpaid part of issued invoices; *recurring* is active subscriptions as a monthly amount before tax; *churn* is subscriptions canceled in the period out of those running when it began. "Paid", "partly paid" and "overdue" are worked out from amounts and dates, not stored.
 

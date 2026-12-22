@@ -12,6 +12,8 @@ Browser ── Next.js (App Router, server actions) ── Postgres (RLS)
 - **Worker.** `src/worker.ts` polls `background_jobs` with `for update skip locked`, leases, retries with backoff, and dedupe keys. Its admin connection is used only for the queue; handlers run as the user who queued the job.
 - **Workflows.** Publishing freezes a draft as a numbered version, and a run keeps the version it began with. The worker carries out one step per transaction and records it, so a restart continues at the next step. Waits are jobs with a later due time; no browser needs to be open. Database triggers start runs in the same transaction as the change that caused them.
 - **Assistant.** A tool loop over the Messages API, run by this server. Each tool is a narrow function with a checked input that reads as the signed-in user, so RLS applies. Tools that would change something only store a proposal; it runs once, as that user, after they confirm.
+- **Public pages.** Forms, landing pages and help sites run as the `anon` role, which can call only a few functions. `public/embed.js` places a form in an iframe on other sites and passes visit details by `postMessage`.
+- **Customer portal.** `/portal` uses the same sign-in but its own actions and routes. It never loads a staff context.
 - **Search.** Trigram indexes behind security-definer functions that return only ids the caller may see.
 - **Scope.** The current organization and business are cookies, validated against membership on every request.
 

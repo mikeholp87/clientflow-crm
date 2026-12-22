@@ -7,7 +7,7 @@ import { money } from "@/lib/format";
 import { bouncedAddress, gmailProvider, localProvider, ReconnectError, SendError, type Provider } from "./providers";
 
 type AsUser = <T>(fn: (tx: Tx) => Promise<T>) => Promise<T>;
-export type Mailbox = { id: string; org_id: string; business_id: string; user_id: string; provider: "local" | "gmail"; address: string; status: string; synced_until: Date; last_error: string | null; daily_limit: number };
+export type Mailbox = { id: string; org_id: string; business_id: string; user_id: string; provider: "local" | "gmail"; address: string; status: string; synced_until: Date; last_error: string | null; daily_limit: number; create_tickets: boolean };
 export type ThreadRow = { id: string; subject: string; status: string; contact_id: string; contact_name: string; business_id: string; mailbox_id: string; last_message_at: Date | null; last_direction: "in" | "out" | null; drafts: number; waiting: number };
 export type Message = { id: string; direction: "in" | "out"; status: string; from_address: string; to_address: string; subject: string; body: string; send_after: Date | null; cancel_on_reply: boolean; sent_at: Date | null; error: string | null; created_at: Date };
 export type Template = { id: string; category: string; name: string; subject: string; body: string; business_id: string | null };

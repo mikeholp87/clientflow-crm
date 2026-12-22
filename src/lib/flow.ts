@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LEAD_STATUS, LIFECYCLE, PRIORITY, PROJECT_STATUS } from "./constants";
 
 // The language of workflows and sequences: what can start one, what a step can do, and which facts it can read. Shared by the editor and the worker.
-export type Source = "stage" | "member" | "mailbox" | "template" | "target" | "n8n" | "business";
+export type Source = "stage" | "member" | "mailbox" | "template" | "target" | "n8n" | "business" | "form";
 export type StepField = { name: string; label: string; type?: "text" | "textarea" | "number" | "select" | "email"; options?: Record<string, string>; from?: Source; blank?: string; required?: boolean; hint?: string };
 export type StepDef = { label: string; group: string; about: string; fields: StepField[]; outside?: boolean; sequence?: boolean };
 export type FlowNode = { id: string; type: string; config: Record<string, string>; x: number; y: number };
@@ -15,7 +15,7 @@ const text = (name: string, label: string, x: Partial<StepField> = {}) => f(name
 const ai = f("write", "Written by", { type: "select", options: { text: "The text above", ai: "Claude when AI is on, otherwise the text above" } });
 const mail = [f("mailbox_id", "Mailbox", { from: "mailbox", blank: "The conversation's mailbox, or the first one connected" }), f("template_id", "Template", { from: "template", blank: "No template, use the text below" }), f("subject", "Subject"), text("body", "Message", { hint: "Facts such as {{contact.first_name}} are filled in. A missing one stays visible and blocks approval." }), ai, text("goal", "Goal for Claude")];
 
-export type TriggerDef = { label: string; group: string; about: string; match?: StepField[]; config?: StepField[]; gives: string[]; unavailable?: string };
+export type TriggerDef = { label: string; group: string; about: string; match?: StepField[]; config?: StepField[]; gives: string[] };
 export const TRIGGERS: Record<string, TriggerDef> = {
   "contact.created": { label: "Contact created", group: "Contacts", about: "A contact was added, imported or created by a booking.", gives: ["contact"] },
   "contact.updated": { label: "Contact updated", group: "Contacts", about: "A contact's details changed.", gives: ["contact"], match: [f("lifecycle_stage", "Only when the lifecycle stage is", { type: "select", options: { "": "Any", ...LIFECYCLE } })] },
@@ -34,7 +34,7 @@ export const TRIGGERS: Record<string, TriggerDef> = {
   "invoice.overdue": { label: "Invoice overdue", group: "Sales", about: "An invoice passed its due date with a balance. Runs once for each invoice.", gives: ["invoice", "contact"] },
   "subscription.created": { label: "Subscription created", group: "Sales", about: "A subscription started.", gives: ["contact"] },
   "subscription.canceled": { label: "Subscription canceled", group: "Sales", about: "A subscription was canceled.", gives: ["contact"] },
-  "form.submitted": { label: "Form submitted", group: "Outside", about: "A public form was sent.", gives: ["contact"], unavailable: "Forms are not built yet" },
+  "form.submitted": { label: "Form submitted", group: "Outside", about: "Someone sent a public form. The contact already exists; answers are available as {{payload.budget}} and similar.", gives: ["contact", "payload"], match: [f("form_id", "Only for", { from: "form", blank: "Any form" })] },
   "webhook.received": { label: "Webhook received", group: "Outside", about: "Another system called this workflow's address. Its data is available as {{payload.name}}.", gives: ["payload"] },
   schedule: { label: "Scheduled time", group: "Outside", about: "Runs at set times, in the business's time zone.", gives: [], config: [f("every", "Every", { type: "select", required: true, options: { hour: "Hour", day: "Day", weekday: "Weekday", week: "Week", month: "Month" } }), f("at", "At (24-hour time)", { hint: "For example 09:00" }), f("day", "Day", { type: "number", hint: "For a week, 1 is Monday and 7 is Sunday. For a month, 1 to 28." })] },
   manual: { label: "Started by hand", group: "Outside", about: "Someone starts it for a contact, company or deal.", gives: ["contact", "company", "deal"] },
@@ -128,7 +128,6 @@ export const next = (g: Graph, from: string, when?: "yes" | "no") => g.edges.fin
 export function problems(g: Graph, kind: "workflow" | "sequence"): { node?: string; message: string }[] {
   const out: { node?: string; message: string }[] = [], t = TRIGGERS[g.trigger], byId = new Map(g.nodes.map((n) => [n.id, n]));
   if (!t) out.push({ message: "Choose what starts it." });
-  else if (t.unavailable) out.push({ message: `${t.unavailable}.` });
   else if (kind === "sequence" && g.trigger !== "manual") out.push({ message: "A sequence is started by adding contacts." });
   for (const c of t?.config ?? []) if (c.required && !g.config[c.name]?.trim()) out.push({ node: START, message: `Fill in "${c.label}".` });
   if (g.trigger === "schedule") {

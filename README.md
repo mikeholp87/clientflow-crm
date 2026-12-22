@@ -2,7 +2,7 @@
 
 A multi-tenant CRM for running several businesses from one workspace. Next.js, TypeScript and PostgreSQL with row-level security.
 
-**Status:** Phases 1 to 5 of 7 (CRM foundation, communications, revenue generation, sales and payments, automation and AI) are built and tested. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. Marketing, support, the customer portal and the public API are not built. The sidebar marks them "Not built". See [TASKS.md](TASKS.md).
+**Status:** Phases 1 to 6 of 7 (CRM foundation, communications, revenue generation, sales and payments, automation and AI, marketing and service) are built and tested. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. Custom reports, the public API and the MCP server are not built. The sidebar marks them "Not built". See [TASKS.md](TASKS.md).
 
 ## What works today
 
@@ -22,6 +22,10 @@ A multi-tenant CRM for running several businesses from one workspace. Next.js, T
 - Email sequences that wait for approval and stop on a reply, booking, bounce or unsubscribe
 - Signed outgoing webhooks and n8n calls to approved addresses; incoming webhooks that start a workflow
 - AI assistant that answers from your records and prepares changes for you to confirm (off by default; tested with a simulated model only)
+- Form builder with an embed script and a WordPress plugin, landing pages, campaigns with tracked links, audience segments
+- Attribution by first or most recent known visit, which shows how many people have no known visit
+- Support tickets from staff, email or the portal, with internal notes, files and response times; knowledge base with public help sites
+- Customer portal for tickets, documents, invoices, shared files, project updates and meetings
 - CSV import with column matching, preview, duplicate handling, error download and rollback; CSV export
 - Duplicate suggestions and reviewed merging
 - Dashboard with date ranges and widgets you can reorder or hide

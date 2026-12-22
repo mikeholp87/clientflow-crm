@@ -12,7 +12,7 @@
 | Stripe | 4 | Restricted key and webhook secret per business | Built; tested with signed simulated events only |
 | n8n | 5 | A Webhook node address, approved on the Webhooks page | Built; tested against a local server, never a real n8n |
 | Webhooks in and out | 5 | Nothing | Built; tested locally |
-| WordPress | 6 | Application password or plugin token | Not built |
+| WordPress | 6 | The plugin from the Integrations page | Built; tested in a local WordPress Playground, never on a live site |
 
 Works without external accounts: CSV exports from HubSpot, HighLevel and Google Contacts are recognized by the importer.
 
@@ -22,7 +22,7 @@ Works without external accounts: CSV exports from HubSpot, HighLevel and Google 
 2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, restart web and worker, then connect from the Integrations page.
 3. Add yourself as a test user. Google requires a review before people outside your test list can grant Gmail access.
 
-Mail is stored only when the sender is already a contact. HTML mail is reduced to text, and attachments are not imported.
+Mail is stored only when the sender is already a contact, unless **Turn new email into tickets** is on for that mailbox. HTML mail is reduced to text, and attachments are not imported.
 
 ## Cal.com
 
@@ -67,6 +67,16 @@ Each business connects its own Stripe account on the Integrations page.
 Live keys are refused unless `APP_ENV=production`, and demonstration workspaces cannot connect. Customers pay on Stripe's page. Money is recorded only from signed webhooks, never from the return page. Event ids and payment ids are both unique, so repeats are ignored. Stripe subscriptions must bill monthly, quarterly or yearly; others are ignored.
 
 Tax is a percentage you enter on each line. Stripe Tax is not used.
+
+## WordPress and other websites
+
+1. On the Integrations page, choose **Download plugin**. In WordPress, open Plugins, Add New, Upload Plugin. The CRM address is already filled in; change it under Settings, Automojic Forms.
+2. Put `[automojic_form id="FORM_ID"]` on a page. The CRM shows the id on each form.
+3. On any other website, paste the embed code from the form.
+
+The CRM must be reachable from the visitor's browser over https. No WordPress password or key is needed, because forms send answers straight to the CRM.
+
+First and latest visits are kept in the visitor's browser for 90 days, and only after `AutomojicForms.consent(true)`. The plugin calls it when a consent plugin that supports the WP Consent API reports marketing consent. Without consent, only the page with the form is recorded. With Global Privacy Control or Do Not Track, nothing about the visit is read or sent.
 
 ## Local test mailbox
 

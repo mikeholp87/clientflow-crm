@@ -39,6 +39,10 @@ export function contactWhere(tx: Tx, ctx: Scope, p: ListParams, leadsOnly = fals
     ${uuid(p.tag) ? tx`and exists (select 1 from entity_tags t where t.contact_id = c.id and t.tag_id = ${p.tag!})` : tx``}
     ${uuid(p.company) ? tx`and c.company_id = ${p.company!}` : tx``}
     ${p.country ? tx`and lower(c.country) = lower(${p.country})` : tx``}
+    ${p.consent === "opted_in" || p.consent === "opted_out" || p.consent === "unknown" ? tx`and exists (select 1 from contact_business_relationships r where r.contact_id = c.id and r.email_consent = ${p.consent} ${biz ? tx`and r.business_id = ${biz}` : tx``})` : tx``}
+    ${/^\d{1,3}$/.test(p.score ?? "") ? tx`and c.lead_score >= ${Number(p.score)}` : tx``}
+    ${uuid(p.form) ? tx`and exists (select 1 from form_submissions s where s.contact_id = c.id and s.form_id = ${p.form!})` : tx``}
+    ${uuid(p.campaign) ? tx`and exists (select 1 from attribution_events e where e.contact_id = c.id and e.campaign_id = ${p.campaign!})` : tx``}
     ${p.follow_up === "due" ? tx`and c.next_follow_up_at <= now()` : tx``}
     ${/^\d{4}-\d\d-\d\d$/.test(p.from ?? "") ? tx`and c.created_at >= ${fromLocal(`${p.from}T00:00`, ctx.timezone)}` : tx``}
     ${/^\d{4}-\d\d-\d\d$/.test(p.to ?? "") ? tx`and c.created_at < ${new Date(fromLocal(`${p.to}T00:00`, ctx.timezone).getTime() + 864e5)}` : tx``}`;

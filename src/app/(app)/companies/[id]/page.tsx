@@ -11,6 +11,8 @@ import { INVOICE_STATE, invoiceState } from "@/lib/billing";
 import { listInvoices } from "@/server/sales/billing";
 import { StartButton } from "@/components/crm/automation";
 import { startable } from "@/server/automation/state";
+import { Files } from "@/components/crm/service";
+import { listFiles } from "@/server/service";
 import { requireContext } from "@/server/context";
 import { withUser } from "@/server/db";
 import { listTasks, timeline, type DealRow } from "@/server/crm/records";
@@ -30,6 +32,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       children: await tx`select id, name from companies where parent_id = ${id} and archived_at is null order by name`,
       deals: [...(await tx<DealRow[]>`select d.*, s.name as stage_name, s.color as stage_color from deals d join pipeline_stages s on s.id = d.stage_id where d.company_id = ${id} and d.archived_at is null order by d.created_at desc limit 50`)],
       tasks: (await listTasks(tx, all, { size: "50" }, { company_id: id })).rows, items: await timeline(tx, all, { company_id: id }), start: ctx.permissions.includes("workflows.write") ? await startable(tx, ctx, ["workflow"]) : [], tags: await recordTags(tx, "company_id", id),
+      files: await listFiles(tx, { company_id: id }),
       invoices: ctx.permissions.includes("invoices.read") ? await listInvoices(tx, all, { company: id }) : [],
       audits: ctx.permissions.includes("research.read") ? { items: [...(await listAssessments(tx, ctx, { company: id }))], schedules: [...(await tx<{ kind: string; business_id: string; every_days: number }[]>`select kind, business_id, every_days from assessment_schedules where company_id = ${id}`)], visi: (await services(tx, ctx)).visi } : null,
     };
@@ -53,6 +56,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
           <RelatedDeals deals={d.deals.map((x) => ({ id: x.id, title: x.title, stage_name: x.stage_name, stage_color: x.stage_color, amount: [money(x.value_minor, x.currency), recurring(x)].filter(Boolean).join(", ") }))} />
           {d.invoices.length > 0 && <Panel title="Invoices"><ul className="grid grid-cols-1 gap-2 text-sm">{d.invoices.map((i) => <li key={i.id} className="flex justify-between gap-2"><Link className={linkClass} href={`/invoices/${i.id}`}>{i.number ?? "Draft"}</Link><span className="text-muted-foreground">{INVOICE_STATE[invoiceState(i, today(ctx.timezone))]}</span><span className="tabular-nums">{money(i.total_minor, i.currency)}</span></li>)}</ul></Panel>}
           {d.audits && c.website && <CompanyAudits company={id} {...d.audits} />}
+          <Files items={d.files} link={{ company_id: id }} />
           <Panel title="Open tasks"><TaskList tasks={d.tasks} link={{ company_id: id, labels: { company_id: c.name } }} /></Panel>
         </div>
       </div>

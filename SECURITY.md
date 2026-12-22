@@ -24,8 +24,19 @@
 - Sent documents and issued invoices are locked by database triggers. Payments cannot be edited or deleted; corrections are refunds.
 - Stripe keys are encrypted and cannot be read by any signed-in role. Card details never reach the CRM.
 
+## Public forms and the customer portal
+
+- Portal users have an account but no membership, so row-level security shows them no table at all. They read through a few database functions that all begin with the same check: the access row belongs to them, was accepted, and was not removed. Tests try another customer's ids for pages, tickets, replies and files.
+- A portal invitation works once, for 14 days, for one email address. Only a hash is stored. Removing access takes effect on the next request.
+- Internal notes, files on notes and files not marked as shared never leave the staff app. Uploaded files are always downloaded, never opened in the page.
+- Someone who fills in a form is unverified. A known contact is linked but not changed, and an opt-out is never undone. A tick for email permission is accepted without a confirmation email.
+- Forms are limited by address and by IP, contain a hidden trap field, and ignore repeats of the same submission. There is no captcha.
+- `/f/` pages are the only ones other sites may show in a frame.
+- A mailbox that makes tickets accepts mail from strangers and creates contacts for them. It ignores bounces and no-reply senders.
+
 ## Known gaps
 
+- Uploaded files are not scanned for viruses.
 - No external security review.
 - No `script-src` CSP.
 - Contact data is not encrypted at the column level; rely on disk encryption.

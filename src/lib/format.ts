@@ -75,3 +75,6 @@ export function csvCell(v: unknown): string {
   if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+export const fileSize = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+/** A length of time in one unit, for example "3 hours". */
+export const span = (s: number | null) => { if (s === null) return "None yet"; const [n, u] = s < 3600 ? [Math.max(1, Math.round(s / 60)), "minute"] : s < 172800 ? [Math.round(s / 3600), "hour"] : [Math.round(s / 86400), "day"]; return `${n} ${u}${n === 1 ? "" : "s"}`; };

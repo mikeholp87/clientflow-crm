@@ -58,6 +58,20 @@
 
 - [ ] One real conversation with a Claude key, and one real n8n call
 
-## Phase 6: next
+## Phase 6: done
 
-Phases 6 and 7: see ROADMAP.md.
+- [x] Form builder, embed script, WordPress plugin, landing pages
+- [x] Campaigns, tracked links, attribution, segments, lead sources
+- [x] Tickets, email to ticket, knowledge base, customer portal, shared files
+- [x] Customer portal isolation tests
+
+## Phase 6: open
+
+- [ ] Install the WordPress plugin on a live site with a real consent plugin
+- [ ] Captcha or confirmed opt-in for public forms
+- [ ] Attachments on emailed ticket replies and on tickets that arrive by email
+- [ ] One real ticket reply draft with a Claude key
+
+## Phase 7: next
+
+See ROADMAP.md.

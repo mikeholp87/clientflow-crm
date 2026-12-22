@@ -6,6 +6,8 @@ import { RecordActions, RelatedDeals, Relationships, TagEditor, TaskList, Timeli
 import { ExternalLink, Facts, linkClass, Page, Panel } from "@/components/crm/ui";
 import { LEAD_STATUS, LIFECYCLE } from "@/lib/constants";
 import { ago, date, money } from "@/lib/format";
+import { ContactPortal, Files, TicketList } from "@/components/crm/service";
+import { listAccess, listFiles, listTickets } from "@/server/service";
 import { EmailContact } from "@/components/crm/comms";
 import { AiEmail, ScorePanel } from "@/components/crm/revenue";
 import { scoreHistory } from "@/server/revenue/leads";
@@ -34,6 +36,8 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
         and (d.primary_contact_id = ${id} or exists (select 1 from deal_contacts x where x.deal_id = d.id and x.contact_id = ${id})) order by d.created_at desc`)],
       tasks: (await listTasks(tx, { ...ctx, businessId: null }, { size: "50" }, { contact_id: id })).rows,
       items: await timeline(tx, { ...ctx, businessId: null }, { contact_id: id }), start: ctx.permissions.includes("workflows.write") ? await startable(tx, ctx, ["sequence", "workflow"]) : [], tags: await recordTags(tx, "contact_id", id), mail: ctx.permissions.includes("email.write") ? await mailboxesAndTemplates(tx, ctx) : null, scores: await scoreHistory(tx, id), ai: (await services(tx, ctx)).ai,
+      files: await listFiles(tx, { contact_id: id }), access: await listAccess(tx, ctx, id), tickets: ctx.permissions.includes("tickets.read") ? await listTickets(tx, ctx, { contact: id }) : null,
+      visits: ctx.permissions.includes("marketing.read") ? await tx`select v.id, v.occurred_at, v.source, v.referrer, v.landing_page, v.video, v.article, c.name as campaign from attribution_events v left join campaigns c on c.id = v.campaign_id where v.contact_id = ${id} order by v.occurred_at limit 20` : [],
     };
   });
   if (!d) notFound();
@@ -70,6 +74,10 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
           <Relationships contactId={id} items={d.relationships} />
           <Panel title="Open tasks"><TaskList tasks={d.tasks} link={link} /></Panel>
           <RelatedDeals deals={d.deals.map((x) => ({ id: x.id, title: x.title, stage_name: x.stage_name, stage_color: x.stage_color, amount: [money(x.value_minor, x.currency), recurring(x)].filter(Boolean).join(", ") }))} />
+          {d.tickets && <TicketList items={d.tickets} />}
+          {!c.archived_at && <ContactPortal contact={id} emails={c.emails} hasCompany={!!c.company_id} access={d.access} />}
+          <Files items={d.files} link={{ contact_id: id }} />
+          {d.visits.length > 0 && <Panel title="Known visits"><ol className="grid grid-cols-1 gap-2 text-sm">{d.visits.map((v) => <li key={v.id}><span className="font-medium">{v.source ?? v.referrer ?? "Direct or not shared"}</span>{v.campaign && `, ${v.campaign}`}<span className="block text-xs break-all text-muted-foreground">{date(v.occurred_at, ctx.timezone, true)}{[v.landing_page, v.video, v.article].filter(Boolean).map((x) => `, ${x}`)}</span></li>)}</ol></Panel>}
         </div>
       </div>
     </Page>
