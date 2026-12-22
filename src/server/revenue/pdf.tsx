@@ -4,6 +4,7 @@ import { Document, Link, Page, renderToBuffer, StyleSheet, Text, View } from "@r
 import { lineNet, lineTotals, oneTime, type Line, type Milestone } from "@/lib/billing";
 import { advice, gaps, implication } from "@/lib/findings";
 import { minorDigits } from "@/lib/format";
+import { cellText, type Column, type ReportResult } from "@/lib/report-spec";
 import type { AssessmentRow } from "./assess";
 import type { Section } from "./propose";
 
@@ -49,3 +50,11 @@ export const invoicePdf = (i: InvoiceDoc, brand: Brand) => renderToBuffer(<Sheet
   <View style={{ flexDirection: "row", marginTop: 14, gap: 24 }}><View style={{ flex: 1 }}><Text style={s.bold}>From</Text><T>{i.from.legal_name || brand.name}</T>{i.from.address ? <T>{i.from.address}</T> : null}{i.from.tax_number ? <T>{`Tax number: ${i.from.tax_number}`}</T> : null}</View><View style={{ flex: 1 }}><Text style={s.bold}>To</Text><T>{i.bill_to ?? ""}</T></View></View>
   <Table rows={i.items} currency={i.currency} totals={[["Subtotal", amount(i.subtotal_minor, i.currency)], ["Tax", amount(i.tax_minor, i.currency)], ["Total", amount(i.total_minor, i.currency)], ["Paid", amount(i.paid_minor, i.currency)], ["Balance due", amount(i.status === "void" ? 0 : Math.max(0, i.total_minor - i.paid_minor), i.currency)]]} />
   {i.note ? <T style={{ marginTop: 14 }}>{i.note}</T> : null}{i.from.footer ? <T style={[s.muted, { marginTop: 14 }]}>{i.from.footer}</T> : null}</Sheet>);
+export function reportPdf(r: ReportResult, brand: Brand): Promise<Buffer> {
+  const right = (c: Column) => !!c.type && c.type !== "text" && c.type !== "date", many = r.columns.length > 6, size = many ? 7 : 8;
+  const line = (cells: string[], key: number | string, bold = {}) => <View key={key} wrap={false} style={s.row} fixed={key === "head"}>{cells.map((v, i) => <T key={i} style={[{ flex: i === 0 ? 2 : 1, paddingRight: 6, fontSize: size, textAlign: right(r.columns[i]) ? "right" : "left" }, bold]}>{v}</T>)}</View>;
+  // ponytail: a PDF is for reading, so it stops at 200 rows. The CSV has all of them.
+  const rows = r.rows.slice(0, 200);
+  return renderToBuffer(<Sheet brand={brand} title={r.title} sub={r.range ? `${r.range.from} to ${r.range.to}` : `As of ${ymd(new Date())}`}><T style={[s.muted, { marginTop: 8 }]}>{r.about}</T><View style={{ marginTop: 12 }}>{line(r.columns.map((c) => c.label), "head", s.bold)}{rows.map((x, i) => line(r.columns.map((c) => cellText(c, x) || "-"), i))}</View>
+    {r.rows.length === 0 && <Text style={{ marginTop: 10 }}>Nothing to show for this period.</Text>}{r.rows.length > rows.length && <T style={[s.muted, { marginTop: 10 }]}>{`The first ${rows.length} of ${r.rows.length} rows. Download the CSV for all of them.`}</T>}</Sheet>);
+}

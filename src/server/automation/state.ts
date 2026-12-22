@@ -3,9 +3,9 @@ import type { Tx } from "../db";
 import type { Scope } from "../crm/contacts";
 import type { Graph } from "@/lib/flow";
 
-export type WorkflowRow = { id: string; kind: "workflow" | "sequence"; name: string; description: string; business_id: string | null; status: "draft" | "active" | "paused"; version: number; trigger: string | null; draft: Graph; daily_limit: number; limited_at: Date | null; next_run_at: Date | null; publisher: string | null; changed: boolean; waiting: number; ok: number; failed: number; last_run: Date | null };
+export type WorkflowRow = { id: string; kind: "workflow" | "sequence"; name: string; description: string; business_id: string | null; status: "draft" | "active" | "paused"; version: number; trigger: string | null; draft: Graph; daily_limit: number; minutes_saved: number | null; limited_at: Date | null; next_run_at: Date | null; publisher: string | null; changed: boolean; waiting: number; ok: number; failed: number; last_run: Date | null };
 /** Test runs are left out of the counts. */
-export const listWorkflows = async (tx: Tx, ctx: Scope, kind: string, id?: string): Promise<WorkflowRow[]> => [...(await tx<WorkflowRow[]>`select w.id, w.kind, w.name, w.description, w.business_id, w.status, w.version, w.trigger, w.draft, w.daily_limit, case when w.limited_at > now() - interval '1 day' then w.limited_at end as limited_at, w.next_run_at, coalesce(nullif(p.full_name,''), p.email::text) as publisher,
+export const listWorkflows = async (tx: Tx, ctx: Scope, kind: string, id?: string): Promise<WorkflowRow[]> => [...(await tx<WorkflowRow[]>`select w.id, w.kind, w.name, w.description, w.business_id, w.status, w.version, w.trigger, w.draft, w.daily_limit, w.minutes_saved::float8 as minutes_saved, case when w.limited_at > now() - interval '1 day' then w.limited_at end as limited_at, w.next_run_at, coalesce(nullif(p.full_name,''), p.email::text) as publisher,
     w.version > 0 and w.draft is distinct from (select v.graph from workflow_versions v where v.workflow_id = w.id and v.version = w.version) as changed, r.waiting, r.ok, r.failed, r.last_run
   from workflows w left join profiles p on p.id = w.run_as, lateral (select count(*) filter (where status in ('running','waiting','approval'))::int as waiting, count(*) filter (where status = 'succeeded' and created_at > now() - interval '30 days')::int as ok,
     count(*) filter (where status = 'failed' and created_at > now() - interval '30 days')::int as failed, max(created_at) as last_run from workflow_runs x where x.workflow_id = w.id and not x.test) r
@@ -22,8 +22,8 @@ export const listRuns = async (tx: Tx, ctx: Scope, f: { view?: string; workflow?
   order by r.created_at desc limit 100`)];
 export type StepRow = { node_id: string; type: string; status: string; output: Record<string, unknown>; error: string | null; created_at: Date; finished_at: Date | null };
 export const runSteps = async (tx: Tx, id: string): Promise<StepRow[]> => [...(await tx<StepRow[]>`select node_id, type, status, output, error, created_at, finished_at from workflow_steps where run_id = ${id} order by created_at, id`)];
-export type Target = { id: string; kind: "webhook" | "n8n"; name: string; url: string; business_id: string | null; last_ok_at: Date | null; last_error: string | null };
-export const listTargets = async (tx: Tx, ctx: Scope): Promise<Target[]> => [...(await tx<Target[]>`select id, kind, name, url, business_id, last_ok_at, last_error from webhook_targets where org_id = ${ctx.orgId} order by lower(name)`)];
+export type Target = { id: string; kind: "webhook" | "n8n"; name: string; url: string; business_id: string | null; last_ok_at: Date | null; last_error: string | null; events: string[] };
+export const listTargets = async (tx: Tx, ctx: Scope): Promise<Target[]> => [...(await tx<Target[]>`select id, kind, name, url, business_id, last_ok_at, last_error, events from webhook_targets where org_id = ${ctx.orgId} order by lower(name)`)];
 export type Startable = { id: string; name: string; kind: "workflow" | "sequence" };
 /** Published workflows and sequences a person can start by hand. */
 export const startable = async (tx: Tx, ctx: Scope, kinds: string[]): Promise<Startable[]> => [...(await tx<Startable[]>`select id, name, kind from workflows where org_id = ${ctx.orgId} and status = 'active' and trigger = 'manual' and kind = any(${kinds}) order by kind, lower(name)`)];

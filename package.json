@@ -16,6 +16,7 @@
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:seed": "node --env-file=.env.local --conditions=react-server --import tsx scripts/seed.ts",
     "db:reset": "node --env-file=.env.local scripts/reset.mjs",
+    "docs:reports": "node --env-file=.env.local --conditions=react-server --import tsx scripts/reports-doc.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:db:prepare": "scripts/test-db.sh",
@@ -28,6 +29,7 @@
     "@base-ui/react": "^1.10.0",
     "@dnd-kit/core": "^6.3.1",
     "@hookform/resolvers": "^7.0.24",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
@@ -54,6 +56,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",

@@ -29,6 +29,8 @@ const CREATE = [
 function Nav({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   const { ctx } = useApp();
+  // The longest match wins, so /reports/sales marks Sales Analytics and not Custom Reports as well.
+  const current = NAV.flatMap((g) => g.items).filter((i) => i.href && (path === i.href || path.startsWith(`${i.href}/`))).sort((a, b) => b.href!.length - a.href!.length)[0]?.href;
   return (
     <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-6">
       {NAV.map((g) => (
@@ -36,7 +38,7 @@ function Nav({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () =
           {!collapsed && <h2 className="px-2 pb-1 text-[11px] font-medium text-muted-foreground">{g.group}</h2>}
           <ul className="grid gap-px">
             {g.items.filter((i) => !i.permission || ctx.permissions.includes(i.permission)).map((i) => {
-              const active = i.href && (path === i.href || path.startsWith(`${i.href}/`));
+              const active = !!i.href && i.href === current;
               const cls = "flex h-7 items-center gap-2 rounded-md px-2 text-[13px]";
               return (
                 <li key={i.label}>

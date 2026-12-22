@@ -1,0 +1,9 @@
+# Copy both files to /etc/systemd/system, change the paths and the user, then: systemctl enable --now automojic-backup.timer
+[Unit]
+Description=Back up Automojic CRM
+[Service]
+Type=oneshot
+User=crm
+WorkingDirectory=/opt/automojic-crm
+Environment=KEEP_DAYS=30
+ExecStart=/opt/automojic-crm/deploy/backup.sh /var/backups/automojic

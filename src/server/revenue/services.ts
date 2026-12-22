@@ -63,6 +63,11 @@ export type Discover = (q: { query: string; city?: string; country?: string; lim
 /** Highest cost expected for one request. DataForSEO reports the real cost afterwards, and only one request is made per campaign. */
 export const discoveryCeiling = (limit: number) => 20_000 + limit * 1_000;
 const listing = z.object({ title: z.string(), url: z.string().nullish(), domain: z.string().nullish(), category: z.string().nullish(), phone: z.string().nullish(), cid: z.string().nullish(), address_info: z.object({ city: z.string().nullish(), region: z.string().nullish(), country_code: z.string().nullish() }).nullish() });
+/** Reads the account itself. DataForSEO documents this request as free, so it is the connection test. */
+export async function dataforseoAccount(credentials: string, base = "https://api.dataforseo.com") {
+  const r = z.object({ status_code: z.number(), status_message: z.string() }).parse(await call("DataForSEO", `${base}/v3/appendix/user_data`, { headers: { authorization: `Basic ${Buffer.from(credentials).toString("base64")}` } }));
+  if (r.status_code !== 20000) throw new ServiceError(`DataForSEO: ${r.status_message.slice(0, 200)}`);
+}
 export function dataforseo(credentials: string, base = "https://api.dataforseo.com"): Discover {
   return async ({ query, city, country, limit }) => {
     const filters: unknown[] = [["domain", "<>", null]];

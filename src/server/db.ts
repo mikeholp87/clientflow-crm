@@ -18,11 +18,14 @@ if (process.env.NODE_ENV !== "production") globalForDb.crmSql = sql;
 
 export type Tx = postgres.TransactionSql<{ bigint: number }>;
 
-/** Runs fn in one transaction as this user. Every statement inside is subject to Row Level Security. */
-export function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+/** An API key as app.use_api_key returns it. Postgres reads it from app.key and limits every permission check to it. */
+export type Key = { id: string; org: string; user: string; name: string; scopes: string[]; business: string | null };
+
+/** Runs fn in one transaction as this user, limited to key when one is given. Every statement inside is subject to Row Level Security. */
+export function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>, key?: Key): Promise<T> {
   return sql.begin(async (tx) => {
     await tx`select set_config('role', 'authenticated', true),
-      set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
+      set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true), set_config('app.key', ${key ? JSON.stringify(key) : ""}, true)`;
     return fn(tx);
   }) as Promise<T>;
 }

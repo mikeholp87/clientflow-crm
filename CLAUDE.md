@@ -12,6 +12,7 @@ Commands are in README.md. Current state and next steps are in DEVELOPMENT_STATU
 - Money is integer minor units plus a currency. Never add amounts in different currencies. Signed value, collected payments, outstanding invoices and recurring revenue are separate measures.
 - Import `Link` from `@/components/link`, not `next/link` (prefetching rows floods the database).
 - UI is Base UI, not Radix: `render={<X />}`, not `asChild`. A `Button` that renders a link needs `nativeButton={false}`.
+- An API call or MCP tool is an entry in `src/server/api/endpoints.ts`. Never add one that sends email, moves money or deletes. After changing a report's `about` text, run `pnpm docs:reports`; a test compares them.
 - `src/server/jobs.ts` runs outside Next.js: do not import `next/*` from anything it uses.
 - Unbuilt features have no `href` in `src/components/crm/nav.ts` and show as unavailable. Do not add placeholder pages or sample numbers.
 - Outbound email needs user approval. Nothing external may be triggered from a demonstration organization (`is_demo`).

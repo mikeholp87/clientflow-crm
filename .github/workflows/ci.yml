@@ -29,3 +29,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright, path: test-results }
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The mail settings only have to exist: this job starts everything but signs nobody up.
+      - run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work node:24-slim node deploy/setup.mjs
+          sed -i 's/^SMTP_HOST=.*/SMTP_HOST=mail.invalid/; s/^SMTP_FROM=.*/SMTP_FROM=crm@example.com/' .env
+      - run: deploy/install.sh
+      - run: curl -fsS http://127.0.0.1:3000/api/health && curl -fsS http://127.0.0.1:8000/auth/v1/health
+      - run: deploy/verify-backup.sh "$(deploy/backup.sh backups)"
+      - name: Restore into a new volume
+        run: |
+          docker compose down --volumes
+          docker compose up -d --wait db
+          deploy/restore.sh backups/*.dump
+          deploy/install.sh
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 200

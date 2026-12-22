@@ -1,0 +1,7 @@
+# Caddy gets and renews the certificates by itself. Both names must point to this server.
+crm.example.com {
+	reverse_proxy 127.0.0.1:3000
+}
+auth.example.com {
+	reverse_proxy 127.0.0.1:8000
+}

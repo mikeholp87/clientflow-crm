@@ -16,6 +16,42 @@
 
 Works without external accounts: CSV exports from HubSpot, HighLevel and Google Contacts are recognized by the importer.
 
+The **Integrations** page lists every service with its state. "Connected" means a call or event has succeeded, not only that a key was saved. Test buttons use free, read-only requests; VisiScan has no free test.
+
+## REST API
+
+Create a key under **API Keys**. The page also holds the full reference, and `/api/v1/openapi.json` the OpenAPI file.
+
+```bash
+curl "$APP_URL/api/v1/contacts?q=ana&size=25" -H "Authorization: Bearer $AUTOMOJIC_KEY"
+```
+
+- A key acts for the person who made it. It can do only what both its scopes and that person's current permissions allow, and it can be limited to one business.
+- New keys only read. They can expire and be revoked at once. The key is shown once; only a hash is stored.
+- Lists take `page` and `size` and return `data`, `page`, `size` and `total`. Errors return `error.code` and `error.message`.
+- 120 requests a minute for each key.
+- Nothing in the API sends email, takes payments or deletes records. Drafts wait for a person.
+
+**Events.** On the Webhooks page, choose which events an approved address receives. They are signed like workflow calls (see below) and carry record ids, not details. A failed delivery is tried up to 6 times with the same id.
+
+## MCP server
+
+`APP_URL/api/mcp` speaks Streamable HTTP and takes the same keys. The **AI Agents** page lists the tools and the changes agents made.
+
+```bash
+claude mcp add --transport http automojic "$APP_URL/api/mcp" --header "Authorization: Bearer $AUTOMOJIC_KEY"
+```
+
+For Codex, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.automojic]
+url = "https://crm.example.com/api/mcp"
+bearer_token_env_var = "AUTOMOJIC_KEY"
+```
+
+Tested with the official MCP client library, not yet with Claude Code or Codex themselves.
+
 ## Google
 
 1. In Google Cloud, enable the Gmail and Calendar APIs and create a web OAuth client with redirect URI `APP_URL/api/google/callback`.

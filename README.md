@@ -2,7 +2,7 @@
 
 A multi-tenant CRM for running several businesses from one workspace. Next.js, TypeScript and PostgreSQL with row-level security.
 
-**Status:** Phases 1 to 6 of 7 (CRM foundation, communications, revenue generation, sales and payments, automation and AI, marketing and service) are built and tested. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. Custom reports, the public API and the MCP server are not built. The sidebar marks them "Not built". See [TASKS.md](TASKS.md).
+**Status:** all 7 phases are built and tested locally. It has not run in production. Gmail, Google Calendar, Cal.com, VisiScan, DataForSEO, Stripe, n8n and Claude have only been tested against simulated services. The Docker stack and the hosted Supabase and Vercel path have never been run. Parts that are not built are marked in the app. See [TASKS.md](TASKS.md).
 
 ## What works today
 
@@ -28,6 +28,10 @@ A multi-tenant CRM for running several businesses from one workspace. Next.js, T
 - Customer portal for tickets, documents, invoices, shared files, project updates and meetings
 - CSV import with column matching, preview, duplicate handling, error download and rollback; CSV export
 - Duplicate suggestions and reviewed merging
+- Ready-made and custom reports with links to the records behind them, CSV and PDF export, and scheduled runs; [every formula is documented](REPORTS.md)
+- REST API with scoped keys and an OpenAPI file, signed events, and an MCP server for Claude Code, Codex and other agents (read-only unless you allow more)
+- Integrations page with the real state, account, access, last success and last error of every service, and connection tests
+- Permission exceptions per person, full export, history limits, workspace and account deletion
 - Dashboard with date ranges and widgets you can reorder or hide
 
 ## Run it locally
@@ -54,10 +58,10 @@ Confirmation and reset emails are caught at http://127.0.0.1:54333. Nothing is s
 |---|---|
 | `pnpm typecheck`, `pnpm lint` | Static checks |
 | `pnpm test:unit` | Formatting, parsing, forms |
-| `pnpm test:integration` | Real Postgres: tenant isolation, permissions, merging, deals, imports, jobs, workflows, assistant |
+| `pnpm test:integration` | Real Postgres: tenant isolation, permissions, merging, deals, imports, jobs, workflows, assistant, API, MCP, reports |
 | `pnpm build && pnpm test:e2e` | Browser scenarios against the production build and worker |
-| `pnpm test:perf` | List, search and dashboard timings with 100,000 contacts |
+| `pnpm test:perf` | List, search, dashboard and report timings with 100,000 contacts |
 
 ## More
 
-[ARCHITECTURE](ARCHITECTURE.md) · [DATABASE](DATABASE.md) · [SECURITY](SECURITY.md) · [INTEGRATIONS](INTEGRATIONS.md) · [DEPLOYMENT](DEPLOYMENT.md) · [ROADMAP](ROADMAP.md) · [CHANGELOG](CHANGELOG.md)
+[ARCHITECTURE](ARCHITECTURE.md) · [DATABASE](DATABASE.md) · [REPORTS](REPORTS.md) · [SECURITY](SECURITY.md) · [INTEGRATIONS](INTEGRATIONS.md) · [DEPLOYMENT](DEPLOYMENT.md) · [ROADMAP](ROADMAP.md) · [CHANGELOG](CHANGELOG.md)

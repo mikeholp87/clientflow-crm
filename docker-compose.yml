@@ -16,6 +16,9 @@ x-app: &app
     SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
     SUPABASE_JWT_SECRET: ${JWT_SECRET}
     ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-}
     DATABASE_URL: postgres://crm_app:${APP_DB_PASSWORD}@db:5432/postgres
 services:
   db:
@@ -79,7 +82,8 @@ services:
   worker:
     <<: *app
     command: node dist/worker.cjs
-    healthcheck: { disable: true }
+    # The web app reports whether the worker has checked in with the database lately.
+    healthcheck: { test: [CMD, node, -e, "fetch('http://web:3000/api/health').then(r=>r.json()).then(h=>process.exit(h.worker==='ok'?0:1),()=>process.exit(1))"], interval: 60s, timeout: 5s, start_period: 60s }
     environment: { <<: *env, DATABASE_ADMIN_URL: "postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres" }
     depends_on: { migrate: { condition: service_completed_successfully } }
 volumes: { db: {} }

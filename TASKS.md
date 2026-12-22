@@ -72,6 +72,18 @@
 - [ ] Attachments on emailed ticket replies and on tickets that arrive by email
 - [ ] One real ticket reply draft with a Claude key
 
-## Phase 7: next
+## Phase 7: done
 
-See ROADMAP.md.
+- [x] Reports, custom report builder, saved and scheduled reports, CSV and PDF
+- [x] REST API, OpenAPI, scoped keys, rate limit, signed events, MCP server
+- [x] Permission exceptions, integration overview and tests, export, history limits, deletion
+- [x] Report timings with 100,000 contacts
+- [x] Install, upgrade, backup, verify and restore scripts; deployment guide
+
+## Phase 7: open
+
+- [ ] First passing `compose` job on GitHub Actions
+- [ ] Connect a real Claude Code and a real Codex to the MCP server
+- [ ] One trial on hosted Supabase and Vercel
+- [ ] Competitor research
+- [ ] Key rotation for `ENCRYPTION_KEY`

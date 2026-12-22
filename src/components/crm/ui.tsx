@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Page({ title, actions, children, count }: { title: string; count?: number; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="mx-auto grid max-w-[1500px] gap-4 p-4 md:p-6">
+    <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {count !== undefined && <span className="text-sm text-muted-foreground tabular-nums">{count.toLocaleString("en-US")}</span>}<div className="ml-auto flex flex-wrap gap-2">{actions}</div></div>
       {children}
@@ -30,4 +30,10 @@ export const linkClass = "font-medium text-foreground underline-offset-2 hover:t
 export function ExternalLink({ href }: { href: string | null }) {
   if (!href || !/^https?:\/\//i.test(href)) return null;
   return <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a>;
+}
+/** Horizontal bars in plain HTML: every value is a visible label, so the chart is also its own table. */
+export function Bars({ items }: { items: { label: string; value: number; text: string; href?: string; note?: string }[] }) {
+  const max = Math.max(...items.map((i) => i.value), 1);
+  return <ul className="grid gap-2 text-sm">{items.map((i, n) => <li key={n} className="grid grid-cols-[minmax(6rem,10rem)_1fr_auto] items-center gap-3"><span className="truncate" title={i.label}>{i.href ? <Link className="hover:underline" href={i.href}>{i.label}</Link> : i.label}</span>
+    <span aria-hidden className="h-3"><span className="block h-full rounded-r bg-chart-1" style={{ width: i.value ? `${Math.max((i.value / max) * 100, 1)}%` : 0 }} /></span><span className="text-right tabular-nums">{i.text}{i.note && <span className="text-muted-foreground"> {i.note}</span>}</span></li>)}</ul>;
 }

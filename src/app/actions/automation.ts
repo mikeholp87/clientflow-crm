@@ -19,8 +19,8 @@ export const createWorkflow = action(z.object({ kind: z.enum(["workflow", "seque
   const [w] = await tx`insert into workflows (org_id, business_id, kind, name, description, template, draft) values (${ctx.orgId}, ${i.business_id}, ${i.kind}, ${i.name}, ${t?.description ?? ""}, ${i.template || null}, ${tx.json((t?.graph ?? build(i.kind === "sequence" ? "manual" : "contact.created", [])) as never)}) returning id`;
   return w.id as string;
 });
-export const saveWorkflow = action(z.object({ id, name, description: z.string().trim().max(1000), daily_limit: z.coerce.number().int().min(1).max(10_000), draft: graphInput }), "workflows.write", async (tx, i) => {
-  if (!(await tx`update workflows set name = ${i.name}, description = ${i.description}, daily_limit = ${i.daily_limit}, draft = ${tx.json(i.draft as never)} where id = ${i.id} returning 1`).length) throw new UserError("Workflow not found.");
+export const saveWorkflow = action(z.object({ id, name, description: z.string().trim().max(1000), daily_limit: z.coerce.number().int().min(1).max(10_000), minutes_saved: z.union([z.literal("").transform(() => null), z.coerce.number().min(0).max(10_000)]), draft: graphInput }), "workflows.write", async (tx, i) => {
+  if (!(await tx`update workflows set name = ${i.name}, description = ${i.description}, daily_limit = ${i.daily_limit}, minutes_saved = ${i.minutes_saved}, draft = ${tx.json(i.draft as never)} where id = ${i.id} returning 1`).length) throw new UserError("Workflow not found.");
 });
 export const publishWorkflow = action(z.object({ id }), "workflows.write", async (tx, i) => {
   const [w] = await tx`select kind, draft from workflows where id = ${i.id}`;

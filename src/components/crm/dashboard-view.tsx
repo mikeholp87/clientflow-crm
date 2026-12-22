@@ -14,7 +14,7 @@ import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useApp } from "./app-context";
 import { named, Select } from "./form";
-import { Page, Panel } from "./ui";
+import { Bars, Page, Panel } from "./ui";
 
 export type Layout = { order: string[]; hidden: string[] };
 type Range = { key: string; from: string; to: string };
@@ -23,12 +23,6 @@ const axis = { stroke: "var(--muted-foreground)", fontSize: 11, tickLine: false,
 const tip = { contentStyle: { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" }, itemStyle: { color: "var(--popover-foreground)" } };
 const None = ({ children }: { children: React.ReactNode }) => <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>;
 
-/** Horizontal bars in plain HTML: every value is a visible label, so the chart is also its own table. */
-function Bars({ items }: { items: { label: string; value: number; text: string; href?: string; note?: string }[] }) {
-  const max = Math.max(...items.map((i) => i.value), 1);
-  return <ul className="grid gap-2 text-sm">{items.map((i, n) => <li key={n} className="grid grid-cols-[minmax(6rem,10rem)_1fr_auto] items-center gap-3"><span className="truncate" title={i.label}>{i.href ? <Link className="hover:underline" href={i.href}>{i.label}</Link> : i.label}</span>
-    <span aria-hidden className="h-3"><span className="block h-full rounded-r bg-chart-1" style={{ width: i.value ? `${Math.max((i.value / max) * 100, 1)}%` : 0 }} /></span><span className="text-right tabular-nums">{i.text}{i.note && <span className="text-muted-foreground"> {i.note}</span>}</span></li>)}</ul>;
-}
 function Stat({ label, value, href, hint }: { label: string; value: React.ReactNode; href?: string; hint?: string }) {
   const body = <><span className="text-xs text-muted-foreground">{label}</span><span className="text-xl font-semibold tracking-tight tabular-nums">{value}</span>{hint && <span className="text-xs text-muted-foreground">{hint}</span>}</>;
   const cls = "grid content-start gap-0.5 bg-card p-3";

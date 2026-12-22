@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import * as A from "@/app/actions/admin";
+import { deleteAccount, deleteOrganization, setMemberPermission, setRetention } from "@/app/actions/platform";
 import { markNotificationsRead } from "@/app/actions/crm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,14 +72,14 @@ export function PipelineEditor({ pipeline }: { pipeline: Pipeline | null }) {
   );
 }
 
-export type Member = { user_id: string; name: string; email: string; role: string; all_businesses: boolean; business_ids: string[] };
+export type Member = { user_id: string; name: string; email: string; role: string; all_businesses: boolean; business_ids: string[]; overrides: Record<string, boolean> };
 export type Invite = { id: string; email: string; role: string; expires_at: Date };
 export function Team({ members, invites, matrix, permissions }: { members: Member[]; invites: Invite[]; matrix: Record<string, string[]>; permissions: { key: string; description: string }[] }) {
   const { ctx } = useApp();
   const can = useCan("members.manage") && ctx.orgWide, owner = ctx.role === "owner";
   const [inviting, setInviting] = useState(false);
   const [link, setLink] = useState("");
-  const [edit, setEdit] = useState<Member | null>(null);
+  const [edit, setEdit] = useState<Member | null>(null), [special, setSpecial] = useState<string | null>(null), person = members.find((m) => m.user_id === special);
   const roles = opts(ROLES);
   const access = [{ name: "all_businesses", label: "Access to all businesses", type: "checkbox" as const, wide: true }];
   const chooser = (v: Record<string, unknown>) => (v.all_businesses ? [] : [{ name: "business_ids", label: "Businesses", type: "checks" as const, options: named(ctx.businesses) }]);
@@ -86,6 +87,7 @@ export function Team({ members, invites, matrix, permissions }: { members: Membe
     <Page title="Team members" count={members.length} actions={can && <Button size="sm" onClick={() => { setLink(""); setInviting(true); }}>Invite</Button>}>
       <Panel><ul className="divide-y text-sm">{members.map((m) => <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-2.5"><div className="min-w-0 flex-1"><p className="font-medium">{m.name || m.email}{m.user_id === ctx.userId && <span className="font-normal text-muted-foreground"> (you)</span>}</p><p className="text-muted-foreground">{m.email}</p></div>
         <Pill>{ROLES[m.role as keyof typeof ROLES]}</Pill><span className="text-muted-foreground">{m.all_businesses || m.role === "owner" ? "All businesses" : `${m.business_ids.length} businesses`}</span>
+        {Object.keys(m.overrides).length > 0 && <Pill>{Object.keys(m.overrides).length} {Object.keys(m.overrides).length === 1 ? "exception" : "exceptions"}</Pill>}{owner && m.role !== "owner" && <Button size="sm" variant="outline" aria-label={`Permissions of ${m.name || m.email}`} onClick={() => setSpecial(m.user_id)}>Permissions</Button>}
         {can && m.user_id !== ctx.userId && (m.role !== "owner" || owner) && <><Button size="sm" variant="outline" onClick={() => setEdit(m)}>Edit</Button><ActionButton size="sm" variant="ghost" confirm={`Remove ${m.name || m.email}? They lose access at once. Records they own become unassigned.`} run={() => A.removeMember({ user_id: m.user_id })}>Remove</ActionButton></>}</li>)}</ul></Panel>
       {invites.length > 0 && <Panel title="Pending invitations"><ul className="divide-y text-sm">{invites.map((i) => <li key={i.id} className="flex items-center gap-3 py-2"><span className="flex-1">{i.email}</span><Pill>{ROLES[i.role as keyof typeof ROLES]}</Pill><ActionButton size="sm" variant="ghost" run={() => A.revokeInvite({ id: i.id })}>Revoke</ActionButton></li>)}</ul></Panel>}
       <Panel title="Role permissions"><p className="mb-3 text-sm text-muted-foreground">Owners always hold every permission.{!owner && " Only an owner can change this table."}</p>
@@ -95,8 +97,21 @@ export function Team({ members, invites, matrix, permissions }: { members: Membe
           : <RecordForm submitLabel="Create invitation link" submit={(v: never) => A.invite(v)} onDone={setLink} defaults={{ email: "", role: "sales_rep", all_businesses: false, business_ids: [] }} fields={(v) => [{ name: "email", label: "Email address", type: "email", required: true }, { name: "role", label: "Role", type: "select", options: roles.filter((r) => r.value !== "owner") }, ...access, ...chooser(v)]} />}
       </FormDialog>
       <FormDialog title={edit?.name || edit?.email || ""} open={!!edit} onOpenChange={() => setEdit(null)}>{edit && <RecordForm success="Member updated" onDone={() => setEdit(null)} submit={(v: never) => A.updateMember({ user_id: edit.user_id, ...(v as object) } as never)} defaults={{ role: edit.role, all_businesses: edit.all_businesses, business_ids: edit.business_ids }} fields={(v) => [{ name: "role", label: "Role", type: "select", options: roles.filter((r) => r.value !== "owner" || owner) }, ...access, ...chooser(v)]} />}</FormDialog>
+      <FormDialog title={`Permissions of ${person?.name || person?.email || ""}`} open={!!person} onOpenChange={() => setSpecial(null)}>{person && <><p className="text-sm text-muted-foreground">Exceptions for this person only. Everything else follows the {ROLES[person.role as keyof typeof ROLES]} role. Changes apply at once, to their API keys too.</p>
+        <ul className="divide-y text-sm">{permissions.map((p) => { const role = matrix[person.role]?.includes(p.key) ?? false, now = person.overrides[p.key]; return <li key={p.key} className="flex items-center gap-3 py-2"><span className="flex-1">{p.description}</span><Select aria-label={p.description} className="w-44" value={now === undefined ? "role" : now ? "yes" : "no"} onChange={async (e) => { const r = await setMemberPermission({ user_id: person.user_id, permission: p.key, allowed: e.target.value as "role" }); if (!r.ok) toast.error(r.error); }} options={[{ value: "role", label: `As role (${role ? "yes" : "no"})` }, { value: "yes", label: "Always" }, { value: "no", label: "Never" }]} /></li>; })}</ul></>}</FormDialog>
     </Page>
   );
+}
+
+const MONTHS = { "": "Forever", "3": "3 months", "6": "6 months", "12": "1 year", "24": "2 years", "36": "3 years", "60": "5 years", "120": "10 years" };
+/** Export, history and deletion. Deleting asks for a typed name, because nothing here can be undone. */
+function DataSettings({ retention }: { retention: number | null }) {
+  const { ctx } = useApp(), owner = ctx.role === "owner", router = useRouter(), away = () => { router.push("/"); router.refresh(); };
+  return <>
+    {owner && <Panel title="Export everything"><div className="grid justify-items-start gap-3 text-sm"><p>One file with every record of this workspace, one JSON object per line. Keys, passwords and links that grant access are left out. File attachments are listed by name only, and private chats and views of other members stay private.</p><Button size="sm" variant="outline" nativeButton={false} render={<a href="/api/export" download />}>Download export</Button></div></Panel>}
+    {owner && <Panel title="History"><RecordForm success="Saved" submit={(v: never) => setRetention(v)} defaults={{ months: retention ? String(retention) : "" }} fields={[{ name: "months", label: "Keep history for", type: "select", wide: true, options: opts(MONTHS), hint: "Covers the audit log, workflow runs, finished jobs, sent events, assistant chats, notifications and stored report runs. Older entries are deleted within the hour. Contacts, deals, email, invoices and files are never deleted by this." }]} /></Panel>}
+    {owner && <Panel title="Delete this workspace"><p className="mb-3 text-sm">Deletes {ctx.orgName} with all its businesses, contacts, deals, invoices, email and files, for every member. This cannot be undone. Export first if you may need the data.</p><RecordForm submitLabel="Delete workspace" submit={(v: never) => deleteOrganization(v)} onDone={away} defaults={{ name: "" }} fields={[{ name: "name", label: `Type ${ctx.orgName} to confirm`, required: true, wide: true }]} /></Panel>}
+    <Panel title="Delete your account"><p className="mb-3 text-sm">Deletes your sign-in and your access to every workspace. Records you made stay with their workspace, without your name as owner. If you are the only owner of a workspace, hand it over or delete it first.</p><RecordForm submitLabel="Delete account" submit={(v: never) => deleteAccount(v)} onDone={async () => { await supabaseBrowser().auth.signOut({ scope: "local" }).catch(() => {}); away(); }} defaults={{ email: "" }} fields={[{ name: "email", label: "Type your email address to confirm", type: "email", required: true, wide: true }]} /></Panel></>;
 }
 
 function Mfa({ enrolled }: { enrolled: boolean }) {
@@ -118,7 +133,7 @@ function Mfa({ enrolled }: { enrolled: boolean }) {
         : <div className="flex items-center justify-between text-sm"><span>Off. Add a second step to protect your account.</span><Button size="sm" variant="outline" onClick={() => void begin()}>Set up</Button></div>}</Panel>
   );
 }
-export function SettingsView({ fields, mfa }: { fields: CustomField[]; mfa: boolean }) {
+export function SettingsView({ fields, mfa, retention }: { fields: CustomField[]; mfa: boolean; retention: number | null }) {
   const { ctx } = useApp();
   const can = useCan("settings.manage");
   return (
@@ -129,6 +144,7 @@ export function SettingsView({ fields, mfa }: { fields: CustomField[]; mfa: bool
       {can && <Panel title="Custom fields">
         {fields.length > 0 && <ul className="mb-4 divide-y text-sm">{fields.map((f) => <li key={f.id} className="flex items-center gap-3 py-2"><span className="flex-1">{f.label}</span><span className="text-muted-foreground">{f.entity}, {f.type}</span><ActionButton size="sm" variant="ghost" confirm={`Remove "${f.label}"? Values already saved stay in the database but are no longer editable.`} run={() => A.deleteCustomField({ id: f.id })}>Remove</ActionButton></li>)}</ul>}
         <RecordForm key={fields.length} success="Field added" submitLabel="Add field" submit={(v: never) => A.createCustomField(v)} defaults={{ entity: "contact", label: "", type: "text", options: [] }} fields={(v) => [{ name: "label", label: "Label", required: true }, { name: "entity", label: "On", type: "select", options: [{ value: "contact", label: "Contacts" }, { value: "company", label: "Companies" }, { value: "deal", label: "Deals" }] }, { name: "type", label: "Type", type: "select", options: opts({ text: "Text", number: "Number", date: "Date", boolean: "Yes or no", select: "Choice" }) }, ...(v.type === "select" ? [{ name: "options", label: "Choices", type: "list" as const, hint: "One per line" }] : [])]} /></Panel>}
+      <DataSettings retention={retention} />
     </div></Page>
   );
 }
