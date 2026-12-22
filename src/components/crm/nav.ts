@@ -1,0 +1,35 @@
+import {
+  Activity, BarChart3, Bell, BookOpen, Bot, Briefcase, Building2, Calendar, CalendarClock, CreditCard, FileCheck, FileSignature, FileText, Filter, FormInput, Gauge,
+  Globe, Handshake, Inbox, KanbanSquare, KeyRound, LayoutDashboard, LifeBuoy, LineChart, ListChecks, Mail, Megaphone, MessagesSquare, Package, Plug, Radar, Receipt, Repeat, ScrollText,
+  Search, Settings, ShieldCheck, Sparkles, Star, Store, Sun, Swords, Target, UserPlus, Users, Webhook, Workflow, type LucideIcon,
+} from "lucide-react";
+
+/** Items without an href are planned but not built yet; the sidebar shows them as unavailable. */
+export type NavItem = { label: string; icon: LucideIcon; href?: string; permission?: string };
+export const NAV: { group: string; items: NavItem[] }[] = [
+  { group: "Workspace", items: [
+    { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }, { label: "My Day", icon: Sun, href: "/my-day" },
+    { label: "AI Assistant", icon: Bot }, { label: "Notifications", icon: Bell, href: "/notifications" }] },
+  { group: "CRM", items: [
+    { label: "Contacts", icon: Users, href: "/contacts", permission: "contacts.read" }, { label: "Companies", icon: Building2, href: "/companies", permission: "contacts.read" },
+    { label: "Leads", icon: Target, href: "/leads", permission: "contacts.read" }, { label: "Deals", icon: Briefcase, href: "/deals", permission: "deals.read" },
+    { label: "Pipelines", icon: KanbanSquare, href: "/pipelines", permission: "deals.read" }, { label: "Activities", icon: Activity, href: "/activities", permission: "tasks.read" },
+    { label: "Tasks", icon: ListChecks, href: "/tasks", permission: "tasks.read" }] },
+  { group: "Communications", items: [
+    { label: "Unified Inbox", icon: Inbox, href: "/inbox", permission: "email.read" }, { label: "Email Templates", icon: Mail, href: "/templates", permission: "email.read" }, { label: "Sequences", icon: Repeat }, { label: "Meetings", icon: CalendarClock, href: "/meetings", permission: "tasks.read" }, { label: "Calendar", icon: Calendar, href: "/calendar", permission: "tasks.read" }] },
+  { group: "Marketing", items: [
+    { label: "Campaigns", icon: Megaphone }, { label: "Forms", icon: FormInput }, { label: "Landing Pages", icon: Globe }, { label: "Lead Sources", icon: Filter }, { label: "Audience Segments", icon: UserPlus }] },
+  { group: "Sales", items: [
+    { label: "Products", icon: Package, href: "/products", permission: "products.read" }, { label: "Proposals", icon: FileText, href: "/proposals", permission: "proposals.read" }, { label: "Contracts", icon: FileSignature, href: "/contracts", permission: "proposals.read" }, { label: "Quotes", icon: FileCheck, href: "/quotes", permission: "proposals.read" },
+    { label: "Invoices", icon: Receipt, href: "/invoices", permission: "invoices.read" }, { label: "Payments", icon: CreditCard, href: "/payments", permission: "invoices.read" }, { label: "Subscriptions", icon: Repeat, href: "/subscriptions", permission: "invoices.read" }, { label: "Sponsorships", icon: Handshake, href: "/sponsorships", permission: "sponsorships.read" }] },
+  { group: "Intelligence", items: [
+    { label: "Lead Discovery", icon: Radar, href: "/research", permission: "research.read" }, { label: "Website Audits", icon: Gauge, href: "/audits", permission: "research.read" }, { label: "Lead Scoring", icon: Star, href: "/scoring", permission: "contacts.read" }, { label: "Recommendations", icon: Sparkles, href: "/recommendations", permission: "research.read" }, { label: "Competitor Research", icon: Swords }] },
+  { group: "Automation", items: [
+    { label: "Workflows", icon: Workflow }, { label: "AI Agents", icon: Bot }, { label: "Scheduled Jobs", icon: CalendarClock }, { label: "Webhooks", icon: Webhook }, { label: "Execution Logs", icon: ScrollText }] },
+  { group: "Customer Service", items: [{ label: "Support Tickets", icon: LifeBuoy }, { label: "Knowledge Base", icon: BookOpen }, { label: "Customer Portal", icon: MessagesSquare }] },
+  { group: "Reporting", items: [
+    { label: "Sales Analytics", icon: BarChart3 }, { label: "Revenue Analytics", icon: LineChart }, { label: "Marketing Analytics", icon: Search }, { label: "Activity Reports", icon: Activity }, { label: "Custom Reports", icon: FileText }] },
+  { group: "Administration", items: [
+    { label: "Businesses", icon: Store, href: "/businesses" }, { label: "Team Members", icon: Users, href: "/team" }, { label: "Integrations", icon: Plug, href: "/integrations", permission: "email.read" }, { label: "API Keys", icon: KeyRound },
+    { label: "Settings", icon: Settings, href: "/settings" }, { label: "Audit Logs", icon: ShieldCheck, href: "/audit-logs", permission: "audit.read" }] },
+];

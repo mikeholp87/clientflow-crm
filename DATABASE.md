@@ -1,0 +1,24 @@
+# Database
+
+Migrations are in `supabase/migrations`, applied in order by `pnpm db:migrate`, recorded with checksums. `supabase/bootstrap.sql` creates the roles that managed Supabase already has.
+
+## Tables
+
+- **Tenancy:** `organizations`, `profiles`, `businesses`, `memberships`, `business_memberships`, `invitations`, `permissions`, `role_permissions`
+- **CRM:** `contacts` (with `contact_emails`, `contact_phones`, `contact_business_relationships`), `companies` (with `company_businesses`, `company_contacts`), `pipelines`, `pipeline_stages`, `deals`, `deal_contacts`, `deal_stage_history`, `tasks`, `notes`, `activities`
+- **Organization of records:** `tags`, `entity_tags`, `custom_fields`, `saved_views`, `user_preferences`, `lead_sources`, `external_record_mappings`, `contact_merges`
+- **Communications:** `mailboxes`, `mailbox_secrets`, `email_templates`, `email_threads`, `email_messages`, `meetings`, `webhook_endpoints`, `webhook_secrets`, `webhook_events`
+- **Revenue generation:** `integrations`, `integration_secrets`, `ai_settings`, `ai_usage`, `scoring_models`, `lead_scores`, `research_campaigns`, `prospects`, `assessments`, `assessment_schedules`, `recommendations`, `proposals`
+- **Operations:** `imports`, `import_rows`, `background_jobs`, `notifications`, `audit_logs`, `rate_limits`
+
+## Conventions
+
+- Composite foreign keys `(org_id, id)` make cross-organization links impossible, even for an administrator connection.
+- An email address belongs to one contact per organization, ignoring case.
+- Deal status follows its stage. Stage history and audit logs cannot be changed by the app.
+- Records are archived, not deleted. Deleting an organization cascades through everything it owns.
+- Times are UTC. Money is integer minor units with a currency code.
+
+## Performance
+
+`pnpm test:perf` generates 100,000 contacts and 10,000 deals and times the real query code, as an owner and as a member limited to one business. On the development machine (8 cores, 22 December 2026) the slowest single run was 301 ms, a broad name search by a restricted member. These are database timings for one user at a time, not page loads or concurrent load.

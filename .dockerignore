@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.local
+.env*
+dist
+backups
+test-results
+playwright-report

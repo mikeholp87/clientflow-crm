@@ -1,0 +1,85 @@
+# Self-hosting: Postgres, Supabase Auth, gateway, migrations, web app and worker. Create .env first with: node deploy/setup.mjs
+name: automojic-crm
+x-app: &app
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_SUPABASE_URL: ${AUTH_PUBLIC_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+  image: automojic-crm
+  restart: unless-stopped
+  environment: &env
+    APP_ENV: production
+    APP_URL: ${APP_URL}
+    NEXT_PUBLIC_SUPABASE_URL: ${AUTH_PUBLIC_URL}
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
+    SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+    SUPABASE_JWT_SECRET: ${JWT_SECRET}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+    DATABASE_URL: postgres://crm_app:${APP_DB_PASSWORD}@db:5432/postgres
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", APP_DB_PASSWORD: "${APP_DB_PASSWORD}", AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD}" }
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./supabase/bootstrap.sql:/docker-entrypoint-initdb.d/1-bootstrap.sql:ro
+      - ./deploy/passwords.sh:/docker-entrypoint-initdb.d/2-passwords.sh:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 20 }
+  auth:
+    image: supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${AUTH_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${AUTH_PUBLIC_URL}/auth/v1
+      GOTRUE_SITE_URL: ${APP_URL}
+      GOTRUE_URI_ALLOW_LIST: ${APP_URL}/**
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: 10
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM}
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:9999/health"], interval: 5s, retries: 20 }
+  gateway:
+    image: node:24-slim
+    restart: unless-stopped
+    command: node /gateway.mjs
+    environment: { AUTH_HOST: auth, AUTH_PORT: "9999", GATEWAY_HOST: 0.0.0.0, GATEWAY_PORT: "8000" }
+    volumes: ["./scripts/auth-gateway.mjs:/gateway.mjs:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [auth]
+  migrate:
+    <<: *app
+    restart: "no"
+    command: node scripts/migrate.mjs
+    environment: { DATABASE_ADMIN_URL: "postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres" }
+    depends_on: { auth: { condition: service_healthy } }
+  web:
+    <<: *app
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *app
+    command: node dist/worker.cjs
+    healthcheck: { disable: true }
+    environment: { <<: *env, DATABASE_ADMIN_URL: "postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres" }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+volumes: { db: {} }
